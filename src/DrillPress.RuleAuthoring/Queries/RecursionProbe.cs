@@ -85,7 +85,9 @@ internal sealed class RecursionProbe
         if (Symbol is not { } declared)
             return false;
         var target = _model.GetSymbolInfo(invocation).Symbol as IMethodSymbol;
-        var called = (target?.ReducedFrom ?? target)?.OriginalDefinition;
+        // A dynamic or otherwise unresolved call has no target, which mustn't match an absent implementation.
+        if ((target?.ReducedFrom ?? target)?.OriginalDefinition is not { } called)
+            return false;
         var definition = Definition(declared);
         // A static call of a member in an extension block binds to the implementation the compiler generates for it.
         return SymbolEqualityComparer.Default.Equals(called, definition)

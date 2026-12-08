@@ -85,6 +85,7 @@ public sealed class CodeBodyTests
     [InlineData("int? M(C? other) => other?.M(null);", 1)]
     [InlineData("void M([System.Runtime.InteropServices.Optional] int n) => M();", 1)]
     [InlineData("void M() { void L() => M(); L(); }", 1)]
+    [InlineData("void M(dynamic other) { other.M(other); }", 0)]
     public void Cognitive_complexity_weighs_breaks_in_flow_by_nesting(string method, int expected)
     {
         var body = Body(method);
