@@ -120,6 +120,14 @@ while removing comment text. The default still deletes standalone comment lines.
 Both modes require unchanged parsing and compiler-supplied arguments in every
 affected loaded context.
 
+## Packages
+
+`DrillPress.Linq` is no longer published. `StandardLinq` and its types moved into
+`DrillPress.RuleAuthoring` with the same `DrillPress.Presets` namespace. Remove the
+`DrillPress.Linq` package reference; projects that do not already receive
+`DrillPress.RuleAuthoring` through `DrillPress.Testing` or `DrillPress.Engine` reference
+it at the same exact version instead.
+
 ## Behavior changes
 
 - Calls report at their written method name, such as `ThenBy` in

@@ -2,7 +2,7 @@ using DrillPress.IntegrationTests.TestInfrastructure;
 using DrillPress.Presets;
 using Xunit;
 
-namespace DrillPress.IntegrationTests.Linq;
+namespace DrillPress.IntegrationTests.RuleAuthoring.Presets;
 
 public sealed class StandardLinqTests(SdkFixture fixture) : IClassFixture<SdkFixture>
 {

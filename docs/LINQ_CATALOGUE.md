@@ -1,14 +1,14 @@
-# Optional standard LINQ catalogue
+# Standard LINQ catalogue
 
-Add `DrillPress.Linq` at the same exact version as the SDK and import
-`DrillPress.Presets`. The base SDK contains no LINQ policy or catalogue dependency.
+`DrillPress.RuleAuthoring` includes the catalogue; import `DrillPress.Presets`.
+It supplies declaration facts only, not LINQ policy.
 
 ## Select supported operations and handle classification gaps
 
-Classify once and retain the original call through `At(...)`. Choose a source-only
-consumer scope before classification; the example uses non-test projects where a
-consumer-owned data-access type is available. Replace that type and scope with
-your policy's context.
+Classify once, keep the original call beside its operation, and report at it with
+`ReportAt(...)`. Choose a source-only consumer scope before classification; the
+example uses non-test projects where a consumer-owned data-access type is
+available. Replace that type and scope with your policy's context.
 
 ```csharp
 using DrillPress;
@@ -118,10 +118,10 @@ method-name exception:
 
 ```csharp
 var potentiallyConsuming = classified.Where(item =>
-    item.Value.Operation.Status == LinqClassificationStatus.Supported
-    && item.Value.Operation.SequenceConsumption == LinqSequenceConsumption.MayEnumerate);
+    item.Operation.Status == LinqClassificationStatus.Supported
+    && item.Operation.SequenceConsumption == LinqSequenceConsumption.MayEnumerate);
 var sequenceInputs = potentiallyConsuming.SelectMany(item =>
-    item.Value.Operation.SequenceInputs.Select(input => input.Value));
+    item.Operation.SequenceInputs.Select(input => input.Value));
 ```
 
 `TryGetNonEnumeratedCount` remains `Scalar` but is excluded; `Count`, `Any`, and
@@ -147,11 +147,11 @@ The checked-in table records 396 exact overloads from Microsoft.NETCore.App.Ref
 
 ```sh
 dotnet run --project tools/DrillPress.LinqCatalogue -c Release -- \
-  src/DrillPress.Linq/LinqCatalogueData.cs \
+  src/DrillPress.RuleAuthoring/Presets/LinqCatalogueData.cs \
   /path/to/8.0.31/ref/net8.0 \
   /path/to/9.0.20/ref/net9.0 \
   /path/to/10.0.0/ref/net10.0
-dotnet csharpier format src/DrillPress.Linq tools/DrillPress.LinqCatalogue
+dotnet csharpier format src/DrillPress.RuleAuthoring/Presets tools/DrillPress.LinqCatalogue
 ```
 
 The generator requires an explicitly reviewed category for every operation family

@@ -2,13 +2,13 @@ using System.Xml.Linq;
 using DrillPress.IntegrationTests.TestInfrastructure;
 using Xunit;
 
-namespace DrillPress.IntegrationTests.Linq;
+namespace DrillPress.IntegrationTests.RuleAuthoring.Presets;
 
 [Collection(typeof(PackageCollection))]
 public sealed class StandardLinqPackageTests(PackageFixture fixture) : IntegrationTest
 {
     [Fact]
-    public async Task Optional_catalogue_builds_and_classifies_calls_from_packages_only()
+    public async Task Catalogue_builds_and_classifies_calls_from_packages_only()
     {
         var directory = FileSystem.Directory.CreateDirectory(
             FileSystem.Path.Combine(fixture.Consumer, "LinqCatalogue")
@@ -24,11 +24,6 @@ public sealed class StandardLinqPackageTests(PackageFixture fixture) : Integrati
             ),
             new XElement(
                 "ItemGroup",
-                new XElement(
-                    "PackageReference",
-                    new XAttribute("Include", "DrillPress.Linq"),
-                    new XAttribute("Version", $"[{fixture.Version}]")
-                ),
                 new XElement(
                     "PackageReference",
                     new XAttribute("Include", "DrillPress.Testing"),

@@ -2,7 +2,7 @@ using System.Collections.Frozen;
 
 namespace DrillPress.Presets;
 
-/// <summary>Optional maintained facts for signed Enumerable and Queryable overloads in .NET 8, 9 and 10.</summary>
+/// <summary>Maintained facts for signed Enumerable and Queryable overloads in .NET 8, 9 and 10.</summary>
 public static class StandardLinq
 {
     private static readonly FrozenDictionary<string, LinqCatalogueEntry> _entries =

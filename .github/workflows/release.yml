@@ -109,7 +109,7 @@ jobs:
             -f object="$GITHUB_SHA" -f type=commit --jq .sha)
           gh api "repos/$GITHUB_REPOSITORY/git/refs" \
             -f ref="refs/tags/$RELEASE_TAG" -f sha="$tag" > /dev/null
-      - name: Publish and verify all six packages
+      - name: Publish and verify all five packages
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: dotnet run --project tools/DrillPress.Release -c Release -- publish "$RELEASE_TAG" artifacts/packages
@@ -124,9 +124,9 @@ jobs:
           fi
           notes="$RUNNER_TEMP/release-notes.md"
           {
-            echo "All six packages are available on nuget.org at version $version."
+            echo "All five packages are available on nuget.org at version $version."
             echo
-            for package in DrillPress.Manifest DrillPress.RuleAuthoring DrillPress.Linq DrillPress.Engine DrillPress.Testing DrillPress.Cli; do
+            for package in DrillPress.Manifest DrillPress.RuleAuthoring DrillPress.Engine DrillPress.Testing DrillPress.Cli; do
               echo "- [$package](https://www.nuget.org/packages/$package/$version)"
             done
           } > "$notes"
