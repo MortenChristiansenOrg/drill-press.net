@@ -211,11 +211,13 @@ public sealed class RuleClauseTests
         rules
             .Rule("TEST001", "Forbid.")
             .For(Code.MemberReferences)
-            .Forbid(evidence: reference => $"member {reference.MemberName}");
+            .WithEvidence(reference => $"member {reference.MemberName}")
+            .Forbid();
         rules
             .Rule("TEST002", "Require.")
             .For(Code.MemberReferences)
-            .Require(reference => reference.MemberName == "A", evidence: _ => " ");
+            .WithEvidence(_ => " ")
+            .Require(reference => reference.MemberName == "A");
         var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
 
         var diagnostics = rules.Evaluate(solution);
@@ -233,7 +235,8 @@ public sealed class RuleClauseTests
         rules
             .Rule("COV001", "Exercise reference.")
             .For(Code.MemberReferences)
-            .Require(global::DrillPress.Coverage.Executed, evidence: _ => "hot path");
+            .WithEvidence(_ => "hot path")
+            .Require(global::DrillPress.Coverage.Executed);
         var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
 
         var diagnostic = Assert.Single(rules.Evaluate(solution));
@@ -241,20 +244,23 @@ public sealed class RuleClauseTests
         Assert.Equal("coverage: unknown (not-prepared); hot path", diagnostic.Evidence);
     }
 
-    [Fact]
-    public void Evidence_must_be_a_single_line()
+    [Theory]
+    [InlineData("first\nsecond")]
+    [InlineData("\n")]
+    public void Evidence_must_be_a_single_line(string evidence)
     {
         var rules = new RuleCatalog();
         rules
             .Rule("TEST001", "Forbid.")
             .For(Code.MemberReferences)
-            .Forbid(evidence: _ => "first\nsecond");
+            .WithEvidence(_ => evidence)
+            .Forbid();
         var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
 
         var exception = Assert.Throws<InvalidOperationException>(() => rules.Evaluate(solution));
 
         Assert.Equal(
-            "Rule 'TEST001' returned evidence that is not a single line: 'first\nsecond'.",
+            $"Rule 'TEST001' returned evidence that is not a single line: '{evidence}'.",
             exception.Message
         );
     }

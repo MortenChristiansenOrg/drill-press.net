@@ -65,7 +65,7 @@ public sealed class CodeBody
     /// </summary>
     /// <remarks>
     /// Lambdas, anonymous methods and local functions are separate functions with their own complexity and are never
-    /// counted, whatever <see cref="Nested"/> selects. Branches the compiler adds, such as <c>using</c> and
+    /// counted, even when one is the whole scope and whatever <see cref="Nested"/> selects. Branches the compiler adds, such as <c>using</c> and
     /// <c>foreach</c> disposal, are not counted.
     /// </remarks>
     public int CyclomaticComplexity =>
@@ -77,14 +77,14 @@ public sealed class CodeBody
     /// <summary>
     /// SonarSource's Cognitive Complexity of this code, measuring how hard it is to read. Each <c>if</c>,
     /// <c>?:</c>, <c>switch</c>, loop and <c>catch</c> costs one plus its nesting level and nests its contents;
-    /// <c>else</c>, <c>else if</c>, <c>goto</c>, each run of one logical operator (<c>&amp;&amp;</c>,
-    /// <c>||</c>, pattern <c>and</c>, <c>or</c>) and direct recursion cost one. Case labels, <c>??</c> and
-    /// <c>?.</c> cost nothing.
+    /// <c>else</c>, <c>else if</c>, <c>goto</c>, labeled jumps and direct recursion cost one, as does each change
+    /// of operator in source order within a logical expression of <c>&amp;&amp;</c> and <c>||</c> or pattern
+    /// <c>and</c> and <c>or</c>. Case labels, <c>??</c> and <c>?.</c> cost nothing.
     /// </summary>
     /// <remarks>
     /// Lambdas, anonymous methods and local functions add a nesting level and count toward this code, as the
-    /// definition specifies, whatever <see cref="Nested"/> selects. Recursion through other functions is not
-    /// recognized, as in SonarSource's own C# analyzer.
+    /// definition specifies, whatever <see cref="Nested"/> selects, so their calls back to this function are
+    /// recursion. Recursion through other functions is not recognized, as in SonarSource's own C# analyzer.
     /// </remarks>
     public int CognitiveComplexity =>
         _cognitiveComplexity ??= CognitiveComplexityCounter.Count(

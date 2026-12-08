@@ -14,8 +14,8 @@ internal static class CognitiveComplexityCounter
         CancellationToken cancellationToken
     )
     {
-        var owner = Owner(root);
-        var recursion = false;
+        var recursion = new RecursionProbe(root, model);
+        var recursive = false;
         var complexity = 0;
         var pending = new Stack<(SyntaxNode Node, int Nesting)>();
         pending.Push((root, 0));
@@ -26,7 +26,9 @@ internal static class CognitiveComplexityCounter
             var childNesting = nesting;
             switch (node.Kind())
             {
-                case SyntaxKind.IfStatement when node.Parent.IsKind(SyntaxKind.ElseClause):
+                // An else-if costs one through its else clause and stays at the nesting of the if it continues.
+                case SyntaxKind.IfStatement
+                    when node != root && node.Parent.IsKind(SyntaxKind.ElseClause):
                     break;
                 case SyntaxKind.IfStatement
                 or SyntaxKind.ConditionalExpression
@@ -45,8 +47,7 @@ internal static class CognitiveComplexityCounter
                 or SyntaxKind.ParenthesizedLambdaExpression
                 or SyntaxKind.AnonymousMethodExpression
                 or SyntaxKind.LocalFunctionStatement:
-                    if (node != root)
-                        childNesting = nesting + 1;
+                    childNesting = nesting + 1;
                     break;
                 case SyntaxKind.ElseClause
                 or SyntaxKind.GotoStatement
@@ -54,168 +55,76 @@ internal static class CognitiveComplexityCounter
                 or SyntaxKind.GotoDefaultStatement:
                     complexity++;
                     break;
-                case SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression:
-                    var binary = (BinaryExpressionSyntax)node;
-                    if (StartsSequence(binary, binary.Left))
-                        complexity++;
+                case SyntaxKind.BreakStatement when ((BreakStatementSyntax)node).Name is not null:
+                case SyntaxKind.ContinueStatement
+                    when ((ContinueStatementSyntax)node).Name is not null:
+                    complexity++;
                     break;
-                case SyntaxKind.AndPattern or SyntaxKind.OrPattern:
-                    var pattern = (BinaryPatternSyntax)node;
-                    if (StartsSequence(pattern, pattern.Left))
-                        complexity++;
+                case SyntaxKind.LogicalAndExpression
+                or SyntaxKind.LogicalOrExpression
+                or SyntaxKind.AndPattern
+                or SyntaxKind.OrPattern:
+                    if (StartsOperatorRun(node, root))
+                        complexity += OperatorChanges(node);
                     break;
-                case SyntaxKind.InvocationExpression when !recursion && owner is not null:
-                    recursion = CallsOwner((InvocationExpressionSyntax)node, owner.Value, model);
+                case SyntaxKind.InvocationExpression when !recursive:
+                    recursive = recursion.CallsItself((InvocationExpressionSyntax)node);
                     break;
             }
             foreach (var child in node.ChildNodesAndTokens())
                 if (child.AsNode() is { } nested)
                     pending.Push((nested, childNesting));
         }
-        return recursion ? complexity + 1 : complexity;
+        return recursive ? complexity + 1 : complexity;
     }
 
-    // A run of one logical operator counts once, however it is parenthesized; a different operator, or the same one
-    // behind a negation or other expression, starts a new run.
-    private static bool StartsSequence(SyntaxNode node, SyntaxNode left) =>
-        !Unwrapped(left).IsKind(node.Kind())
-        && !(
-            Enclosing(node) is { } parent
-            && parent.IsKind(node.Kind())
-            && RightOf(parent) == Outermost(node)
-        );
-
-    private static SyntaxNode Unwrapped(SyntaxNode node)
+    // The outermost logical operator of an expression, through parentheses, counts the whole expression; an operator
+    // behind a negation or any other expression starts an expression of its own.
+    private static bool StartsOperatorRun(SyntaxNode node, SyntaxNode root)
     {
-        while (true)
-        {
-            switch (node)
-            {
-                case ParenthesizedExpressionSyntax parenthesized:
-                    node = parenthesized.Expression;
-                    break;
-                case ParenthesizedPatternSyntax parenthesized:
-                    node = parenthesized.Pattern;
-                    break;
-                default:
-                    return node;
-            }
-        }
-    }
-
-    private static SyntaxNode Outermost(SyntaxNode node)
-    {
-        while (node.Parent is ParenthesizedExpressionSyntax or ParenthesizedPatternSyntax)
-            node = node.Parent;
-        return node;
-    }
-
-    private static SyntaxNode? Enclosing(SyntaxNode node) => Outermost(node).Parent;
-
-    private static SyntaxNode? RightOf(SyntaxNode node) =>
-        node switch
-        {
-            BinaryExpressionSyntax binary => binary.Right,
-            BinaryPatternSyntax pattern => pattern.Right,
-            _ => null,
-        };
-
-    // Recursion costs one per function; like the reference C# analyzer, only direct calls to the function itself are
-    // recognized. Calls whose written name and argument count match resolve from declarations when nothing else of
-    // that name could bind, and through the semantic model otherwise.
-    private static (string Name, SyntaxNode Declaration, ParameterListSyntax Parameters)? Owner(
-        SyntaxNode root
-    )
-    {
-        for (var node = root; node is not null; node = node.Parent)
-            switch (node)
-            {
-                case MethodDeclarationSyntax method:
-                    return (method.Identifier.ValueText, method, method.ParameterList);
-                case LocalFunctionStatementSyntax local:
-                    return (local.Identifier.ValueText, local, local.ParameterList);
-                case AnonymousFunctionExpressionSyntax
-                or AccessorDeclarationSyntax
-                or MemberDeclarationSyntax:
-                    return null;
-            }
-        return null;
-    }
-
-    private static bool CallsOwner(
-        InvocationExpressionSyntax invocation,
-        (string Name, SyntaxNode Declaration, ParameterListSyntax Parameters) owner,
-        SemanticModel model
-    )
-    {
-        var (name, qualified) = invocation.Expression switch
-        {
-            SimpleNameSyntax simple => (simple.Identifier.ValueText, false),
-            MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access => (
-                access.Name.Identifier.ValueText,
-                true
-            ),
-            _ => (null, false),
-        };
-        if (
-            name != owner.Name
-            || !Accepts(owner.Parameters, invocation.ArgumentList.Arguments.Count)
-            || model.GetDeclaredSymbol(owner.Declaration) is not IMethodSymbol declared
+        var outermost = node;
+        while (
+            outermost != root
+            && outermost.Parent is ParenthesizedExpressionSyntax or ParenthesizedPatternSyntax
         )
-            return false;
-        // A call to a partial method binds to its definition part, while the body belongs to the implementation.
-        var definition = declared.PartialDefinitionPart ?? declared;
-        if (
-            owner.Declaration is MethodDeclarationSyntax
-            && definition.ContainingType is { TypeKind: not TypeKind.Interface } type
-            && IsOnlyMemberNamed(type, definition)
-            && (qualified || !DeclaresOtherwise(owner.Declaration, name))
-        )
-            return true;
-        return SymbolEqualityComparer.Default.Equals(
-            model.GetSymbolInfo(invocation).Symbol?.OriginalDefinition,
-            definition
-        );
+            outermost = outermost.Parent;
+        return outermost == root || !IsOperator(outermost.Parent);
     }
 
-    private static bool IsOnlyMemberNamed(INamedTypeSymbol type, IMethodSymbol method)
+    // Each change of operator in source order costs one, so a && b && c costs one and a || b && c || d three.
+    private static int OperatorChanges(SyntaxNode expression)
     {
-        for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
-            foreach (var member in current.GetMembers(method.Name))
-                if (!SymbolEqualityComparer.Default.Equals(member, method))
-                    return false;
-        return true;
-    }
-
-    // Any declaration of the name inside the method, such as a parameter, local or local function, could capture an
-    // unqualified call.
-    private static bool DeclaresOtherwise(SyntaxNode method, string name)
-    {
-        foreach (var token in method.DescendantTokens())
-            if (
-                token.IsKind(SyntaxKind.IdentifierToken)
-                && token.ValueText == name
-                && token.Parent is not (SimpleNameSyntax or MethodDeclarationSyntax)
+        var changes = 0;
+        var previous = SyntaxKind.None;
+        foreach (
+            var token in expression.DescendantTokens(node =>
+                node == expression
+                || IsOperator(node)
+                || node is ParenthesizedExpressionSyntax or ParenthesizedPatternSyntax
             )
-                return true;
-        return false;
+        )
+        {
+            var kind = token.Kind();
+            if (
+                kind
+                    is not (
+                        SyntaxKind.AmpersandAmpersandToken
+                        or SyntaxKind.BarBarToken
+                        or SyntaxKind.AndKeyword
+                        or SyntaxKind.OrKeyword
+                    )
+                || kind == previous
+            )
+                continue;
+            changes++;
+            previous = kind;
+        }
+        return changes;
     }
 
-    // Binding is the costly step, so calls whose argument count no overload of this shape accepts skip it.
-    private static bool Accepts(ParameterListSyntax list, int arguments)
-    {
-        var parameters = list.Parameters;
-        var unbounded =
-            parameters.Count > 0 && parameters[^1].Modifiers.Any(SyntaxKind.ParamsKeyword);
-        return arguments >= Required(parameters) && (unbounded || arguments <= parameters.Count);
-    }
-
-    private static int Required(SeparatedSyntaxList<ParameterSyntax> parameters)
-    {
-        var required = 0;
-        foreach (var parameter in parameters)
-            if (parameter.Default is null && !parameter.Modifiers.Any(SyntaxKind.ParamsKeyword))
-                required++;
-        return required;
-    }
+    private static bool IsOperator(SyntaxNode? node) =>
+        node.IsKind(SyntaxKind.LogicalAndExpression)
+        || node.IsKind(SyntaxKind.LogicalOrExpression)
+        || node.IsKind(SyntaxKind.AndPattern)
+        || node.IsKind(SyntaxKind.OrPattern);
 }

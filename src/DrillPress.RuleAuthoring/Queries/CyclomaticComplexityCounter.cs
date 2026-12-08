@@ -16,9 +16,12 @@ internal static class CyclomaticComplexityCounter
         while (pending.TryPop(out var node))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            // A nested function, even one that is the whole scope, has its own complexity.
+            if (CodeBody.IsFunction(node))
+                continue;
             complexity += Decisions(node);
             foreach (var child in node.ChildNodesAndTokens())
-                if (child.AsNode() is { } nested && !CodeBody.IsFunction(nested))
+                if (child.AsNode() is { } nested)
                     pending.Push(nested);
         }
         return complexity;
@@ -59,11 +62,15 @@ internal static class CyclomaticComplexityCounter
         };
 
     // A discard or var pattern always matches, like a default label; a when clause on it counts separately.
-    private static bool MatchesAnything(PatternSyntax pattern) =>
-        pattern
+    private static bool MatchesAnything(PatternSyntax pattern)
+    {
+        while (pattern is ParenthesizedPatternSyntax parenthesized)
+            pattern = parenthesized.Pattern;
+        return pattern
             is DiscardPatternSyntax
                 or VarPatternSyntax
                 {
                     Designation: SingleVariableDesignationSyntax or DiscardDesignationSyntax
                 };
+    }
 }

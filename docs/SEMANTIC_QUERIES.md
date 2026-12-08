@@ -445,28 +445,32 @@ its two-way decisions plus one. Each `if`, `while`, `do`, `foreach`, `for` with 
 `?:`, `&&`, `||`, `??`, `??=`, `?.`, `catch`, catch filter, `when` clause, pattern `and`
 and `or`, case label and switch-expression arm is a decision; `default` labels and `_` or
 `var` arms match anything and are not. Lambdas, anonymous methods and local functions are
-separate functions, so it never counts them; `NestedBodies()` measures each one. Branches
-the compiler adds, such as `foreach` disposal, are not counted.
+separate functions, so it never counts them, even when one is the whole scope;
+`NestedBodies()` measures each one. Branches the compiler adds, such as `foreach`
+disposal, are not counted.
 
 `CodeBody.CognitiveComplexity` follows SonarSource's Cognitive Complexity specification.
 Each `if`, `?:`, `switch`, loop and `catch` costs one plus its nesting level and nests its
-contents. `else`, `else if`, `goto`, each run of one logical operator (`&&`, `||`, pattern
-`and`, `or`) however it is parenthesized, and direct recursion cost one; case labels, `??`
+contents. `else`, `else if`, `goto`, labeled `break` and `continue`, and direct recursion
+cost one. In a logical expression, each change of operator in source order costs one, so
+`a && b && (c && d)` costs one and `a || b && c || d` three; the same holds for pattern
+`and` and `or`, and a negation or other expression starts a new one. Case labels, `??`
 and `?.` cost nothing. Lambdas, anonymous methods and local functions add a nesting level
-and count toward the function declaring them. Like SonarSource's C# analyzer, it recognizes
-only direct recursion.
+and count toward the function declaring them, including their calls back to it. Like
+SonarSource's C# analyzer, it recognizes only direct recursion, once per function.
 
 ```csharp
 rules
     .Rule("STYLE010", "Split methods whose cognitive complexity exceeds 15.",
         fixComplexity: RuleFixComplexity.Complex)
     .For(Code.Methods.Where(method => method.Body()?.CognitiveComplexity > 15))
-    .Forbid(evidence: method => $"cognitive complexity {method.Body()!.CognitiveComplexity}");
+    .WithEvidence(method => $"cognitive complexity {method.Body()!.CognitiveComplexity}")
+    .Forbid();
 ```
 
-Both metrics walk syntax once. Recursion is resolved from declarations when no other
-member, parameter or local of the method's name could be called, and binds the call only
-when an overload with the same argument count could.
+Both metrics walk syntax once. Recursion binds only calls with the function's name and
+an argument count it accepts; an unqualified call resolves from declarations instead when
+no other member, parameter or local of that name could capture it.
 
 ## Tasks, signatures and overloads
 

@@ -1,5 +1,7 @@
 using DrillPress;
 using DrillPress.Testing;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace DrillPress.UnitTests.RuleAuthoring.Queries;
@@ -31,6 +33,9 @@ public sealed class CodeBodyTests
         "void M() { System.Func<bool> f = () => a && b; bool L() => a || b; if (a) { } }",
         2
     )]
+    [InlineData("System.Func<int, int> M() => x => x < 0 ? -x : x;", 1)]
+    [InlineData("int M() => i switch { (var x) => x };", 1)]
+    [InlineData("int M() { switch (i) { case (_): return 0; } }", 1)]
     public void Cyclomatic_complexity_counts_decisions_plus_one(string method, int expected)
     {
         var body = Body(method, NestedFunctions.Include);
@@ -58,6 +63,10 @@ public sealed class CodeBodyTests
     [InlineData("void M() { if (a && b && c || d || e && f) { } }", 4)]
     [InlineData("bool M() => a && b && (c && d);", 1)]
     [InlineData("bool M() => (a && b) && c;", 1)]
+    [InlineData("bool M() => a || b && c || d;", 3)]
+    [InlineData("bool M() => i is 1 or > 3 and < 8 or 10;", 3)]
+    [InlineData("bool M() => a && F(b && c); static bool F(bool value) => value;", 2)]
+    [InlineData("System.Func<int, int> M() => x => x < 0 ? -x : x;", 2)]
     [InlineData("bool M() => a && !(b && c);", 2)]
     [InlineData("bool M() => i is 1 or 2 or (4 or 5);", 1)]
     [InlineData("bool M() => i is > 0 and < 9 or 20;", 2)]
@@ -72,6 +81,10 @@ public sealed class CodeBodyTests
     [InlineData("int M(int n) => n <= 1 ? 1 : n * M(n - 1) + this.M(n - 2);", 2)]
     [InlineData("int M(int n) => M(\"x\"); int M(string text) => 0;", 0)]
     [InlineData("int M(int n) { System.Func<int, int> M = x => x; return M(n); }", 0)]
+    [InlineData("static int M() => C.M();", 1)]
+    [InlineData("int? M(C? other) => other?.M(null);", 1)]
+    [InlineData("void M([System.Runtime.InteropServices.Optional] int n) => M();", 1)]
+    [InlineData("void M() { void L() => M(); L(); }", 1)]
     public void Cognitive_complexity_weighs_breaks_in_flow_by_nesting(string method, int expected)
     {
         var body = Body(method);
@@ -79,6 +92,60 @@ public sealed class CodeBodyTests
         var complexity = body.CognitiveComplexity;
 
         Assert.Equal(expected, complexity);
+    }
+
+    [Theory]
+    [InlineData(
+        "class C : System.IDisposable { void System.IDisposable.Dispose() => Dispose(); public void Dispose() { } }"
+    )]
+    [InlineData(
+        "class C { void M(int n) => this.M(\"\"); } static class E { public static void M(this C c, string s) { } }"
+    )]
+    public void Recursion_ignores_calls_that_resolve_to_other_methods(string source)
+    {
+        var body = FirstBody(source);
+
+        var complexity = body.CognitiveComplexity;
+
+        Assert.Equal(0, complexity);
+    }
+
+    [Fact]
+    public void Labeled_jumps_cost_one()
+    {
+        var body = FirstBody(
+            "class C { void M(bool a) { outer: while (a) { while (a) { break outer; } continue outer; } } }",
+            LanguageVersion.Preview
+        );
+
+        var complexity = body.CognitiveComplexity;
+
+        Assert.Equal(5, complexity);
+    }
+
+    [Fact]
+    public void Selected_code_is_measured_on_its_own()
+    {
+        var method = Code
+            .Methods.In(
+                Analyze(
+                    "class C { int M(bool a, bool b, bool c) { if (a) { } else if (a && (b && c)) { } return 0; } }"
+                )
+            )
+            .Single();
+        var elseIf = method.Syntax.DescendantNodes().OfType<IfStatementSyntax>().Last();
+        var operands = method
+            .Syntax.DescendantNodes()
+            .OfType<ParenthesizedExpressionSyntax>()
+            .Single()
+            .Expression;
+
+        var complexities = (
+            CodeBody.Of(method.Source, elseIf).CognitiveComplexity,
+            CodeBody.Of(method.Source, operands).CognitiveComplexity
+        );
+
+        Assert.Equal((2, 1), complexities);
     }
 
     [Fact]
@@ -94,27 +161,33 @@ public sealed class CodeBodyTests
         Assert.Equal((2, 2), complexities);
     }
 
-    private static CodeBody Body(string method, NestedFunctions nested = NestedFunctions.Exclude)
+    private static CodeBody Body(string method, NestedFunctions nested = NestedFunctions.Exclude) =>
+        FirstBody(
+            $$"""
+            class C
+            {
+                bool a, b, c, d, e, f;
+                int i;
+                string? s;
+                {{method}}
+            }
+            """,
+            nested: nested
+        );
+
+    private static CodeBody FirstBody(
+        string source,
+        LanguageVersion languageVersion = LanguageVersion.CSharp14,
+        NestedFunctions nested = NestedFunctions.Exclude
+    ) => Code.Methods.Body(nested).In(Analyze(source, languageVersion)).First();
+
+    private static AnalysisSolution Analyze(
+        string source,
+        LanguageVersion languageVersion = LanguageVersion.CSharp14
+    )
     {
         var workspace = new RuleTestWorkspace();
-        workspace.AddProject(
-            "Sample",
-            [
-                new(
-                    "C.cs",
-                    $$"""
-                    class C
-                    {
-                        bool a, b, c, d, e, f;
-                        int i;
-                        string? s;
-                        {{method}}
-                    }
-                    """
-                ),
-            ]
-        );
-        var solution = workspace.Analyze(TestContext.Current.CancellationToken);
-        return Code.Methods.Body(nested).In(solution).First();
+        workspace.AddProject("Sample", [new("C.cs", source)], languageVersion: languageVersion);
+        return workspace.Analyze(TestContext.Current.CancellationToken);
     }
 }

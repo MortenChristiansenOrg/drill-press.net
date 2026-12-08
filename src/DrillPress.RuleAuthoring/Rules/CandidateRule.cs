@@ -68,12 +68,14 @@ internal sealed class CandidateRule<T>(
     private string? Evidence(T candidate)
     {
         var supplied = detail?.Invoke(candidate);
-        if (evidence?.Invoke(candidate) is not { } written || string.IsNullOrWhiteSpace(written))
+        if (evidence?.Invoke(candidate) is not { } written)
             return supplied;
         if (written.Any(char.IsControl) || written.Contains('\u2028') || written.Contains('\u2029'))
             throw new InvalidOperationException(
                 $"Rule '{descriptor.Id}' returned evidence that is not a single line: '{written}'."
             );
+        if (string.IsNullOrWhiteSpace(written))
+            return supplied;
         return supplied is null ? written : supplied + "; " + written;
     }
 

@@ -104,19 +104,17 @@ accepts the project filters too: `InProject(glob)`, `InTestProjects()`,
 
 ### Occurrence evidence
 
-`Forbid` and `Require` accept an optional `evidence` function describing what one
-occurrence found, such as a measured value or the member it conflicts with. The text
-follows the location in brackets, after any evidence the condition supplies, as in
+`WithEvidence(candidate => ...)` describes what each reported occurrence found, such as
+a measured value or the member it conflicts with. The text follows the location in
+brackets, after any evidence the requirement supplies, as in
 `[coverage: uncovered; 31 branches]`. It must be a single line; null or blank text adds
 none, and text with a line break fails evaluation.
 
 ```csharp
 rules.Rule("STYLE011", "Keep cyclomatic complexity at or below 10.")
     .For(Code.Methods)
-    .Require(
-        method => method.Body() is not { CyclomaticComplexity: > 10 },
-        evidence: method => $"complexity {method.Body()!.CyclomaticComplexity}"
-    );
+    .WithEvidence(method => $"complexity {method.Body()!.CyclomaticComplexity}")
+    .Require(method => method.Body() is not { CyclomaticComplexity: > 10 });
 ```
 
 ### Typed clauses under one identity
