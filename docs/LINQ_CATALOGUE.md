@@ -1,7 +1,7 @@
-# Optional standard LINQ catalogue
+# Standard LINQ catalogue
 
-Add `DrillPress.Linq` at the same exact version as the SDK and import
-`DrillPress.Presets`. The base SDK contains no LINQ policy or catalogue dependency.
+`DrillPress.RuleAuthoring` includes the catalogue; import `DrillPress.Presets`.
+It supplies declaration facts only, not LINQ policy.
 
 ## Select supported operations and handle classification gaps
 
@@ -147,11 +147,11 @@ The checked-in table records 396 exact overloads from Microsoft.NETCore.App.Ref
 
 ```sh
 dotnet run --project tools/DrillPress.LinqCatalogue -c Release -- \
-  src/DrillPress.Linq/LinqCatalogueData.cs \
+  src/DrillPress.RuleAuthoring/Presets/LinqCatalogueData.cs \
   /path/to/8.0.31/ref/net8.0 \
   /path/to/9.0.20/ref/net9.0 \
   /path/to/10.0.0/ref/net10.0
-dotnet csharpier format src/DrillPress.Linq tools/DrillPress.LinqCatalogue
+dotnet csharpier format src/DrillPress.RuleAuthoring/Presets tools/DrillPress.LinqCatalogue
 ```
 
 The generator requires an explicitly reviewed category for every operation family

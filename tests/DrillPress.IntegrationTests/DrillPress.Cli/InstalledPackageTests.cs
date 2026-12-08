@@ -293,7 +293,6 @@ public sealed class InstalledPackageTests(PackageFixture fixture) : IntegrationT
     [Theory]
     [InlineData("DrillPress.Manifest")]
     [InlineData("DrillPress.RuleAuthoring")]
-    [InlineData("DrillPress.Linq")]
     [InlineData("DrillPress.Engine")]
     [InlineData("DrillPress.Testing")]
     [InlineData("DrillPress.Cli")]

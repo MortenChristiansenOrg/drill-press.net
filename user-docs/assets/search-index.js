@@ -632,7 +632,7 @@ window.DRILLPRESS_SEARCH = [
   {
     "title": "StandardLinq · API field guide",
     "url": "reference.html#api-standardlinq",
-    "text": "DrillPress.Presets in the optional DrillPress.Linq package: Inspect(call); Status; Category; SequenceInputs Maintained framework LINQ facts. See the LINQ catalogue ."
+    "text": "DrillPress.Presets: Inspect(call); Status; Category; SequenceInputs Maintained framework LINQ facts. See the LINQ catalogue ."
   },
   {
     "title": "Projects and relationships · API field guide",

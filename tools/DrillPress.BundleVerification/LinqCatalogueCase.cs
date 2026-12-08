@@ -16,10 +16,6 @@ public sealed class LinqCatalogueCase(
     {
         fileSystem.Directory.CreateDirectory(fixture);
         var project = fileSystem.Path.Combine(fixture, "LinqProbe.csproj");
-        var linqReference = new XAttribute(
-            "Include",
-            fileSystem.Path.Combine(repository, "src/DrillPress.Linq/DrillPress.Linq.csproj")
-        );
         var testingReference = new XAttribute(
             "Include",
             fileSystem.Path.Combine(repository, "src/DrillPress.Testing/DrillPress.Testing.csproj")
@@ -36,7 +32,6 @@ public sealed class LinqCatalogueCase(
                 <EnableTrimAnalyzer>true</EnableTrimAnalyzer><EnableAotAnalyzer>true</EnableAotAnalyzer>
               </PropertyGroup>
               <ItemGroup>
-                <ProjectReference {{linqReference}} />
                 <ProjectReference {{testingReference}} />
               </ItemGroup>
             </Project>
