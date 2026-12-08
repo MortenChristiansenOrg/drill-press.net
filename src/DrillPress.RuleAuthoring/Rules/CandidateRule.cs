@@ -7,6 +7,7 @@ internal sealed class CandidateRule<T>(
     Func<T, FixProposal?>? fix,
     Func<T, object?>? reportKey,
     Func<T, string>? detail,
+    Func<T, string?>? evidence,
     Func<T, IReadOnlyList<CoverageEvidence>>? coverageFacts,
     Func<T, ConditionFailure>? failure,
     CodeQuery<AnalysisProject>? coverageScope
@@ -63,6 +64,19 @@ internal sealed class CandidateRule<T>(
     private static bool IsReportable(ReportingScope reporting, AnalysisSource source) =>
         !source.Document.IsGenerated && reporting.Includes(source);
 
+    // Condition evidence comes first; an author's evidence must stay on the single line the output gives it.
+    private string? Evidence(T candidate)
+    {
+        var supplied = detail?.Invoke(candidate);
+        if (evidence?.Invoke(candidate) is not { } written || string.IsNullOrWhiteSpace(written))
+            return supplied;
+        if (written.Any(char.IsControl) || written.Contains('\u2028') || written.Contains('\u2029'))
+            throw new InvalidOperationException(
+                $"Rule '{descriptor.Id}' returned evidence that is not a single line: '{written}'."
+            );
+        return supplied is null ? written : supplied + "; " + written;
+    }
+
     public override IEnumerable<RuleDiagnostic> Evaluate(
         AnalysisSolution solution,
         ReportingScope reporting
@@ -86,7 +100,7 @@ internal sealed class CandidateRule<T>(
                     Key: reportKey?.Invoke(candidate),
                     Diagnostic: new RuleDiagnostic(descriptor, report.Location)
                     {
-                        Evidence = detail?.Invoke(candidate),
+                        Evidence = Evidence(candidate),
                         Disposition = outcome?.Disposition ?? FindingDisposition.Violation,
                         OutcomeRemediation = outcome?.Remediation,
                         Coverage = (coverageFacts?.Invoke(candidate) ?? [])

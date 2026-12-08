@@ -440,6 +440,34 @@ whether every declared member is static, a constant or a nested type. `CodeBody.
 counts whitespace-only lines inside a block, such as between a test's Arrange, Act and
 Assert sections, and follows the body's nested-function policy.
 
+`CodeBody.CyclomaticComplexity` is McCabe's cyclomatic complexity of the code as written:
+its two-way decisions plus one. Each `if`, `while`, `do`, `foreach`, `for` with a condition,
+`?:`, `&&`, `||`, `??`, `??=`, `?.`, `catch`, catch filter, `when` clause, pattern `and`
+and `or`, case label and switch-expression arm is a decision; `default` labels and `_` or
+`var` arms match anything and are not. Lambdas, anonymous methods and local functions are
+separate functions, so it never counts them; `NestedBodies()` measures each one. Branches
+the compiler adds, such as `foreach` disposal, are not counted.
+
+`CodeBody.CognitiveComplexity` follows SonarSource's Cognitive Complexity specification.
+Each `if`, `?:`, `switch`, loop and `catch` costs one plus its nesting level and nests its
+contents. `else`, `else if`, `goto`, each run of one logical operator (`&&`, `||`, pattern
+`and`, `or`) however it is parenthesized, and direct recursion cost one; case labels, `??`
+and `?.` cost nothing. Lambdas, anonymous methods and local functions add a nesting level
+and count toward the function declaring them. Like SonarSource's C# analyzer, it recognizes
+only direct recursion.
+
+```csharp
+rules
+    .Rule("STYLE010", "Split methods whose cognitive complexity exceeds 15.",
+        fixComplexity: RuleFixComplexity.Complex)
+    .For(Code.Methods.Where(method => method.Body()?.CognitiveComplexity > 15))
+    .Forbid(evidence: method => $"cognitive complexity {method.Body()!.CognitiveComplexity}");
+```
+
+Both metrics walk syntax once. Recursion is resolved from declarations when no other
+member, parameter or local of the method's name could be called, and binds the call only
+when an overload with the same argument count could.
+
 ## Tasks, signatures and overloads
 
 `type.IsTask()` recognizes the framework's `Task`, `Task<T>`, `ValueTask` and

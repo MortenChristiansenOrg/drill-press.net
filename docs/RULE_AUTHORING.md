@@ -102,6 +102,23 @@ Every source element also accepts the same scope filters: `InProject(glob)`,
 accepts the project filters too: `InProject(glob)`, `InTestProjects()`,
 `InNonTestProjects()` and `InProjectsWithType(type)`.
 
+### Occurrence evidence
+
+`Forbid` and `Require` accept an optional `evidence` function describing what one
+occurrence found, such as a measured value or the member it conflicts with. The text
+follows the location in brackets, after any evidence the condition supplies, as in
+`[coverage: uncovered; 31 branches]`. It must be a single line; null or blank text adds
+none, and text with a line break fails evaluation.
+
+```csharp
+rules.Rule("STYLE011", "Keep cyclomatic complexity at or below 10.")
+    .For(Code.Methods)
+    .Require(
+        method => method.Body() is not { CyclomaticComplexity: > 10 },
+        evidence: method => $"complexity {method.Body()!.CyclomaticComplexity}"
+    );
+```
+
 ### Typed clauses under one identity
 
 Reserve one identity when a policy covers several candidate types. Each clause

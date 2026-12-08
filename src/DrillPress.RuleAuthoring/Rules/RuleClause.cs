@@ -85,25 +85,40 @@ public sealed class RuleClause<T>
 
     /// <summary>Reports every selected candidate, optionally offering a safe correction.</summary>
     /// <param name="fix">Creates a correction for one candidate; return null when none is safe. Fix chains end with <c>Propose()</c> or <c>SafeWhen(...)</c>.</param>
+    /// <param name="evidence">Describes what this occurrence found, such as a measured value, on one line after the location; null or blank adds none.</param>
     /// <returns>The rule, so another clause can be added with <see cref="RuleDefinition.For{T}(CodeQuery{T})"/>.</returns>
-    public RuleDefinition Forbid(Func<T, FixProposal?>? fix = null)
+    public RuleDefinition Forbid(
+        Func<T, FixProposal?>? fix = null,
+        Func<T, string?>? evidence = null
+    )
     {
-        Register(_query, fix, null);
+        Register(_query, fix, null, evidence);
         return _definition;
     }
 
     /// <summary>Reports selected candidates for which the requirement is false.</summary>
     /// <param name="requirement">A pure predicate that compliant candidates satisfy.</param>
     /// <param name="fix">Creates a correction for one violating candidate; return null when none is safe.</param>
+    /// <param name="evidence">Describes what this occurrence found on one line after the location; null or blank adds none.</param>
     /// <returns>The rule, so another clause can be added.</returns>
-    public RuleDefinition Require(Func<T, bool> requirement, Func<T, FixProposal?>? fix = null) =>
-        Require(new RuleCondition<T>(requirement), fix);
+    public RuleDefinition Require(
+        Func<T, bool> requirement,
+        Func<T, FixProposal?>? fix = null,
+        Func<T, string?>? evidence = null
+    ) => Require(new RuleCondition<T>(requirement), fix, evidence);
 
     /// <summary>Reports selected candidates failing a reusable condition, including coverage requirements, retaining their evidence, outcome remediation and collection planning.</summary>
+    /// <param name="requirement">A reusable condition that compliant candidates satisfy.</param>
+    /// <param name="fix">Creates a correction for one violating candidate; return null when none is safe.</param>
+    /// <param name="evidence">Describes what this occurrence found on one line, after any evidence the condition supplies; null or blank adds none.</param>
     /// <returns>The rule, so another clause can be added.</returns>
-    public RuleDefinition Require(RuleCondition<T> requirement, Func<T, FixProposal?>? fix = null)
+    public RuleDefinition Require(
+        RuleCondition<T> requirement,
+        Func<T, FixProposal?>? fix = null,
+        Func<T, string?>? evidence = null
+    )
     {
-        Register(_query.Where(requirement.Not()), fix, requirement);
+        Register(_query.Where(requirement.Not()), fix, requirement, evidence);
         return _definition;
     }
 
@@ -121,7 +136,8 @@ public sealed class RuleClause<T>
     private void Register(
         CodeQuery<T> query,
         Func<T, FixProposal?>? fix,
-        RuleCondition<T>? requirement
+        RuleCondition<T>? requirement,
+        Func<T, string?>? evidence
     )
     {
         if (_target is null && !ReportingLocation.CanHaveLocation(typeof(T)))
@@ -136,6 +152,7 @@ public sealed class RuleClause<T>
                 fix,
                 _reportKey,
                 requirement?.Detail,
+                evidence,
                 requirement?.CoverageFacts,
                 requirement?.Failure,
                 _coverageScope

@@ -186,6 +186,12 @@ parameters, enum members, symbols):
   statement, comment or disabled code do not split sections. Expression bodies have
   no sections or blank lines. `BlankLines` excludes multiline tokens and, by default,
   nested functions.
+- `body.CyclomaticComplexity`: McCabe decisions + 1 for the function alone (each `if`, loop,
+  `?:`, `&&`, `||`, `??`, `??=`, `?.`, `catch`, filter, `when`, pattern `and`/`or`, non-default
+  case or arm); nested functions never count, measure them through `NestedBodies()`.
+  `body.CognitiveComplexity`: SonarSource's measure; structures cost 1 + nesting, `else`,
+  `goto`, logical-operator runs and direct recursion cost 1, and nested lambdas and local
+  functions add nesting and count toward the declaring function.
 
 ## Types and members
 

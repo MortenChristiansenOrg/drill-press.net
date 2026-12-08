@@ -204,5 +204,60 @@ public sealed class RuleClauseTests
         );
     }
 
+    [Fact]
+    public void Evidence_describes_each_reported_occurrence()
+    {
+        var rules = new RuleCatalog();
+        rules
+            .Rule("TEST001", "Forbid.")
+            .For(Code.MemberReferences)
+            .Forbid(evidence: reference => $"member {reference.MemberName}");
+        rules
+            .Rule("TEST002", "Require.")
+            .For(Code.MemberReferences)
+            .Require(reference => reference.MemberName == "A", evidence: _ => " ");
+        var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
+
+        var diagnostics = rules.Evaluate(solution);
+
+        Assert.Equal(
+            [("TEST001", "member Empty"), ("TEST002", null)],
+            diagnostics.Select(diagnostic => (diagnostic.Descriptor.Id, diagnostic.Evidence))
+        );
+    }
+
+    [Fact]
+    public void Evidence_follows_the_evidence_a_condition_supplies()
+    {
+        var rules = new RuleCatalog();
+        rules
+            .Rule("COV001", "Exercise reference.")
+            .For(Code.MemberReferences)
+            .Require(global::DrillPress.Coverage.Executed, evidence: _ => "hot path");
+        var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
+
+        var diagnostic = Assert.Single(rules.Evaluate(solution));
+
+        Assert.Equal("coverage: unknown (not-prepared); hot path", diagnostic.Evidence);
+    }
+
+    [Fact]
+    public void Evidence_must_be_a_single_line()
+    {
+        var rules = new RuleCatalog();
+        rules
+            .Rule("TEST001", "Forbid.")
+            .For(Code.MemberReferences)
+            .Forbid(evidence: _ => "first\nsecond");
+        var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
+
+        var exception = Assert.Throws<InvalidOperationException>(() => rules.Evaluate(solution));
+
+        Assert.Equal(
+            "Rule 'TEST001' returned evidence that is not a single line: 'first\nsecond'.",
+            exception.Message
+        );
+    }
+
     private sealed record NamedReference(string Name);
 }
