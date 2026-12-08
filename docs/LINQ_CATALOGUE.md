@@ -5,10 +5,10 @@ It supplies declaration facts only, not LINQ policy.
 
 ## Select supported operations and handle classification gaps
 
-Classify once and retain the original call through `At(...)`. Choose a source-only
-consumer scope before classification; the example uses non-test projects where a
-consumer-owned data-access type is available. Replace that type and scope with
-your policy's context.
+Classify once, keep the original call beside its operation, and report at it with
+`ReportAt(...)`. Choose a source-only consumer scope before classification; the
+example uses non-test projects where a consumer-owned data-access type is
+available. Replace that type and scope with your policy's context.
 
 ```csharp
 using DrillPress;
@@ -118,10 +118,10 @@ method-name exception:
 
 ```csharp
 var potentiallyConsuming = classified.Where(item =>
-    item.Value.Operation.Status == LinqClassificationStatus.Supported
-    && item.Value.Operation.SequenceConsumption == LinqSequenceConsumption.MayEnumerate);
+    item.Operation.Status == LinqClassificationStatus.Supported
+    && item.Operation.SequenceConsumption == LinqSequenceConsumption.MayEnumerate);
 var sequenceInputs = potentiallyConsuming.SelectMany(item =>
-    item.Value.Operation.SequenceInputs.Select(input => input.Value));
+    item.Operation.SequenceInputs.Select(input => input.Value));
 ```
 
 `TryGetNonEnumeratedCount` remains `Scalar` but is excluded; `Count`, `Any`, and
