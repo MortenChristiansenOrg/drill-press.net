@@ -258,7 +258,10 @@ Runs for the same version are serialized and do not cancel a running publication
 Fix policy configuration or connectivity, then use **Re-run failed jobs** on the
 original workflow run so publication reuses its validated artifacts and obtains
 a fresh OIDC credential. A rerun accepts the tag that the failed run already
-created on the same commit. For authentication failures, check `NUGET_USER`, the
+created on the same commit. The tag is created after the packages are revalidated
+and the NuGet credential is obtained, immediately before the first upload; if
+creating it fails, nothing was published and the same version can be dispatched
+again. For authentication failures, check `NUGET_USER`, the
 policy owner and activation status, and the repository, workflow filename, and
 environment values against the table above. An expired temporary credential also
 requires rerunning the job; no stored key needs rotation. Do not move
@@ -275,9 +278,9 @@ and can be retried through the workflow.
 
 If all packages were published but GitHub release creation failed, rerunning the
 publication job verifies and skips them, then creates or updates the release.
-If artifacts have expired, a complete rerun rebuilds the same commit and still
-requires exact payload matches for any existing packages; use a new version if
-the rebuild differs. A failed run must not be interpreted as a complete release.
+GitHub allows reruns for 30 days. Within that window, a complete rerun rebuilds
+the same commit and still requires exact payload matches for any existing
+packages. After it, or if the rebuild differs, release a new version. A failed run must not be interpreted as a complete release.
 
 For local validation without any publication:
 

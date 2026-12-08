@@ -34,7 +34,10 @@ jobs:
             echo "::error::Releases run from main; this run uses $GITHUB_REF."
             exit 1
           fi
-          if commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG" --jq .sha 2> /dev/null); then
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" \
+            --jq "map(select(.ref == \"refs/tags/$RELEASE_TAG\")) | length")
+          if [[ "$tagged" != 0 ]]; then
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG" --jq .sha)
             if [[ "$commit" != "$GITHUB_SHA" ]]; then
               echo "::error::$RELEASE_TAG already tags $commit; choose an unused version."
               exit 1
@@ -71,9 +74,19 @@ jobs:
         with:
           name: packages-${{ env.RELEASE_TAG }}-Linux
           path: artifacts/packages
+      - name: Revalidate the downloaded packages
+        run: dotnet run --project tools/DrillPress.Release -c Release -- validate "$RELEASE_TAG" artifacts/packages
+      - name: Authenticate to NuGet with GitHub OIDC
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: nuget-login
+        with:
+          user: ${{ vars.NUGET_USER }}
       - name: Tag the validated commit
         run: |
-          if commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG" --jq .sha 2> /dev/null); then
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" \
+            --jq "map(select(.ref == \"refs/tags/$RELEASE_TAG\")) | length")
+          if [[ "$tagged" != 0 ]]; then
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG" --jq .sha)
             if [[ "$commit" != "$GITHUB_SHA" ]]; then
               echo "::error::$RELEASE_TAG tags $commit, not the validated $GITHUB_SHA."
               exit 1
@@ -85,11 +98,6 @@ jobs:
             -f object="$GITHUB_SHA" -f type=commit --jq .sha)
           gh api "repos/$GITHUB_REPOSITORY/git/refs" \
             -f ref="refs/tags/$RELEASE_TAG" -f sha="$tag" > /dev/null
-      - name: Authenticate to NuGet with GitHub OIDC
-        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
-        id: nuget-login
-        with:
-          user: ${{ vars.NUGET_USER }}
       - name: Publish and verify all six packages
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
