@@ -9,6 +9,9 @@ namespace DrillPress;
 /// <summary>An explicitly scoped executable body. Syntax discovery does not imply reachability or guaranteed execution.</summary>
 public sealed class CodeBody
 {
+    private int? _cyclomaticComplexity;
+    private int? _cognitiveComplexity;
+
     /// <summary>Tests for a resolved call in this body's configured nested-function scope.</summary>
     public bool Calls(CodeMember member, Func<CodeInvocation, bool>? where = null) =>
         Calls().Any(call => call.Calls(member) && call.IsResolved && (where?.Invoke(call) ?? true));
@@ -52,6 +55,43 @@ public sealed class CodeBody
 
     /// <summary>The explicit boundary policy for this scope.</summary>
     public NestedFunctions Nested { get; }
+
+    /// <summary>
+    /// McCabe's cyclomatic complexity of this code as written: its decisions plus one. Each <c>if</c>,
+    /// <c>while</c>, <c>do</c>, <c>foreach</c>, <c>for</c> with a condition, <c>?:</c>, <c>&amp;&amp;</c>,
+    /// <c>||</c>, <c>??</c>, <c>??=</c>, <c>?.</c>, <c>catch</c>, catch filter, <c>when</c> clause, pattern
+    /// <c>and</c> and <c>or</c>, case label and switch-expression arm is one decision; <c>default</c> labels and
+    /// <c>_</c> or <c>var</c> arms, which match anything, are none.
+    /// </summary>
+    /// <remarks>
+    /// Lambdas, anonymous methods and local functions are separate functions with their own complexity and are never
+    /// counted, even when one is the whole scope and whatever <see cref="Nested"/> selects. Branches the compiler adds, such as <c>using</c> and
+    /// <c>foreach</c> disposal, are not counted.
+    /// </remarks>
+    public int CyclomaticComplexity =>
+        _cyclomaticComplexity ??= CyclomaticComplexityCounter.Count(
+            Root,
+            Source.Project.CancellationToken
+        );
+
+    /// <summary>
+    /// SonarSource's Cognitive Complexity of this code, measuring how hard it is to read. Each <c>if</c>,
+    /// <c>?:</c>, <c>switch</c>, loop and <c>catch</c> costs one plus its nesting level and nests its contents;
+    /// <c>else</c>, <c>else if</c>, <c>goto</c>, labeled jumps and direct recursion cost one, as does each change
+    /// of operator in source order within a logical expression of <c>&amp;&amp;</c> and <c>||</c> or pattern
+    /// <c>and</c> and <c>or</c>. Case labels, <c>??</c> and <c>?.</c> cost nothing.
+    /// </summary>
+    /// <remarks>
+    /// Lambdas, anonymous methods and local functions add a nesting level and count toward this code, as the
+    /// definition specifies, whatever <see cref="Nested"/> selects, so their calls back to this function are
+    /// recursion. Recursion through other functions is not recognized, as in SonarSource's own C# analyzer.
+    /// </remarks>
+    public int CognitiveComplexity =>
+        _cognitiveComplexity ??= CognitiveComplexityCounter.Count(
+            Root,
+            Source.Model,
+            Source.Project.CancellationToken
+        );
 
     /// <summary>Enumerates original nodes once in source order; nested function syntax remains a boundary node when excluded.</summary>
     public IEnumerable<CodeNode<TSyntax>> Nodes<TSyntax>()

@@ -37,7 +37,8 @@ rules.Rule("TEAM001", "Use the application logger instead of Console.WriteLine."
 ## Rule shape
 
 `rules.Rule(id, message[, fixComplexity])` → `.For(query)` → optional `.ReportAt(...)`
-or `.ReportOncePer(key)` → `.Forbid(fix?)` or `.Require(condition, fix?)`.
+or `.ReportOncePer(key)` or `.WithEvidence(c => "...")` (one line per finding, such as a
+measured value) → `.Forbid(fix?)` or `.Require(condition, fix?)`.
 
 - `Forbid()` reports every selected candidate; `Require(condition)` reports those
   failing it. Put the scope in the query and the obligation in `Require`.

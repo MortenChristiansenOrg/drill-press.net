@@ -12,6 +12,7 @@ public sealed class RuleClause<T>
     private readonly Func<T, ReportTarget?>? _target;
     private readonly Func<T, object?>? _reportKey;
     private readonly CodeQuery<AnalysisProject>? _coverageScope;
+    private readonly Func<T, string?>? _evidence;
 
     internal RuleClause(
         RuleDefinition definition,
@@ -19,7 +20,8 @@ public sealed class RuleClause<T>
         CodeQuery<T> query,
         Func<T, ReportTarget?>? target = null,
         Func<T, object?>? reportKey = null,
-        CodeQuery<AnalysisProject>? coverageScope = null
+        CodeQuery<AnalysisProject>? coverageScope = null,
+        Func<T, string?>? evidence = null
     )
     {
         _definition = definition;
@@ -28,6 +30,7 @@ public sealed class RuleClause<T>
         _target = target;
         _reportKey = reportKey;
         _coverageScope = coverageScope;
+        _evidence = evidence;
     }
 
     /// <summary>Reports at another source element in the candidate's own compilation, such as a declaration's type name. Null keeps the candidate's own location.</summary>
@@ -69,7 +72,8 @@ public sealed class RuleClause<T>
             _query,
             _target,
             candidate => key(candidate),
-            _coverageScope
+            _coverageScope,
+            _evidence
         );
 
     /// <summary>Chooses source-only test collection contexts for custom predicates that read coverage evidence. Built-in coverage requirements plan their candidates automatically.</summary>
@@ -80,8 +84,15 @@ public sealed class RuleClause<T>
                 "Collection scope cannot depend on coverage evidence.",
                 nameof(projects)
             );
-        return new(_definition, _registration, _query, _target, _reportKey, projects);
+        return new(_definition, _registration, _query, _target, _reportKey, projects, _evidence);
     }
+
+    /// <summary>
+    /// Describes what each reported occurrence found, such as a measured value, on one line after its location and
+    /// after any evidence the requirement supplies. Null or blank text adds none; text with a line break fails evaluation.
+    /// </summary>
+    public RuleClause<T> WithEvidence(Func<T, string?> evidence) =>
+        new(_definition, _registration, _query, _target, _reportKey, _coverageScope, evidence);
 
     /// <summary>Reports every selected candidate, optionally offering a safe correction.</summary>
     /// <param name="fix">Creates a correction for one candidate; return null when none is safe. Fix chains end with <c>Propose()</c> or <c>SafeWhen(...)</c>.</param>
@@ -108,7 +119,7 @@ public sealed class RuleClause<T>
     }
 
     private RuleClause<T> With(Func<T, ReportTarget?> target) =>
-        new(_definition, _registration, _query, target, _reportKey, _coverageScope);
+        new(_definition, _registration, _query, target, _reportKey, _coverageScope, _evidence);
 
     private RuleClause<T> WithCompilation(Func<T, ReportTarget?> target) =>
         ReportingLocation.CanHaveCompilation(typeof(T))
@@ -136,6 +147,7 @@ public sealed class RuleClause<T>
                 fix,
                 _reportKey,
                 requirement?.Detail,
+                _evidence,
                 requirement?.CoverageFacts,
                 requirement?.Failure,
                 _coverageScope

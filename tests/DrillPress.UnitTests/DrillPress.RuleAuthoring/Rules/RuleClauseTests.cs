@@ -204,5 +204,67 @@ public sealed class RuleClauseTests
         );
     }
 
+    [Fact]
+    public void Evidence_describes_each_reported_occurrence()
+    {
+        var rules = new RuleCatalog();
+        rules
+            .Rule("TEST001", "Forbid.")
+            .For(Code.MemberReferences)
+            .WithEvidence(reference => $"member {reference.MemberName}")
+            .Forbid();
+        rules
+            .Rule("TEST002", "Require.")
+            .For(Code.MemberReferences)
+            .WithEvidence(_ => " \t")
+            .Require(reference => reference.MemberName == "A");
+        var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
+
+        var diagnostics = rules.Evaluate(solution);
+
+        Assert.Equal(
+            [("TEST001", "member Empty"), ("TEST002", null)],
+            diagnostics.Select(diagnostic => (diagnostic.Descriptor.Id, diagnostic.Evidence))
+        );
+    }
+
+    [Fact]
+    public void Evidence_follows_the_evidence_a_condition_supplies()
+    {
+        var rules = new RuleCatalog();
+        rules
+            .Rule("COV001", "Exercise reference.")
+            .For(Code.MemberReferences)
+            .WithEvidence(_ => "hot path")
+            .Require(global::DrillPress.Coverage.Executed);
+        var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
+
+        var diagnostic = Assert.Single(rules.Evaluate(solution));
+
+        Assert.Equal("coverage: unknown (not-prepared); hot path", diagnostic.Evidence);
+    }
+
+    [Theory]
+    [InlineData("first\nsecond")]
+    [InlineData("\n")]
+    [InlineData("first\tsecond")]
+    public void Evidence_must_be_a_single_line(string evidence)
+    {
+        var rules = new RuleCatalog();
+        rules
+            .Rule("TEST001", "Forbid.")
+            .For(Code.MemberReferences)
+            .WithEvidence(_ => evidence)
+            .Forbid();
+        var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
+
+        var exception = Assert.Throws<InvalidOperationException>(() => rules.Evaluate(solution));
+
+        Assert.Equal(
+            $"Rule 'TEST001' returned evidence that is not a single line of text: '{evidence}'.",
+            exception.Message
+        );
+    }
+
     private sealed record NamedReference(string Name);
 }

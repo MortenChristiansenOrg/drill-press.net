@@ -440,6 +440,38 @@ whether every declared member is static, a constant or a nested type. `CodeBody.
 counts whitespace-only lines inside a block, such as between a test's Arrange, Act and
 Assert sections, and follows the body's nested-function policy.
 
+`CodeBody.CyclomaticComplexity` is McCabe's cyclomatic complexity of the code as written:
+its two-way decisions plus one. Each `if`, `while`, `do`, `foreach`, `for` with a condition,
+`?:`, `&&`, `||`, `??`, `??=`, `?.`, `catch`, catch filter, `when` clause, pattern `and`
+and `or`, case label and switch-expression arm is a decision; `default` labels and `_` or
+`var` arms match anything and are not. Lambdas, anonymous methods and local functions are
+separate functions, so it never counts them, even when one is the whole scope;
+`NestedBodies()` measures each one. Branches the compiler adds, such as `foreach`
+disposal, are not counted.
+
+`CodeBody.CognitiveComplexity` follows SonarSource's Cognitive Complexity specification.
+Each `if`, `?:`, `switch`, loop and `catch` costs one plus its nesting level and nests its
+contents. `else`, `else if`, `goto`, labeled `break` and `continue`, and direct recursion
+cost one. In a logical expression, each change of operator in source order costs one, so
+`a && b && (c && d)` costs one and `a || b && c || d` three; the same holds for pattern
+`and` and `or`, and a negation or other expression starts a new one. Case labels, `??`
+and `?.` cost nothing. Lambdas, anonymous methods and local functions add a nesting level
+and count toward the function declaring them, including their calls back to it. Like
+SonarSource's C# analyzer, it recognizes only direct recursion, once per function.
+
+```csharp
+rules
+    .Rule("STYLE010", "Split methods whose cognitive complexity exceeds 15.",
+        fixComplexity: RuleFixComplexity.Complex)
+    .For(Code.Methods.Where(method => method.Body()?.CognitiveComplexity > 15))
+    .WithEvidence(method => $"cognitive complexity {method.Body()!.CognitiveComplexity}")
+    .Forbid();
+```
+
+Both metrics read syntax alone, except that recursion binds calls with the function's name
+and an argument count it accepts; an unqualified call resolves from declarations instead
+when no other member, parameter or local of that name could capture it.
+
 ## Tasks, signatures and overloads
 
 `type.IsTask()` recognizes the framework's `Task`, `Task<T>`, `ValueTask` and
