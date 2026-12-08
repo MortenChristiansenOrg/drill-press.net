@@ -125,9 +125,13 @@ From the repository root:
 dotnet tool restore
 dotnet csharpier check .
 dotnet build DrillPress.slnx -c Release
+rm -rf artifacts/packages
 dotnet pack DrillPress.slnx -c Release -o artifacts/packages
 dotnet test --solution DrillPress.slnx -c Release --no-build
 ```
+
+Clearing `artifacts/packages` first keeps stale packages, such as an older version
+or the retired `DrillPress.Linq`, out of release validation.
 
 `Directory.Build.props` defines the default source-build version. Release CI
 supplies the tag-derived `-p:Version` consistently to build and pack without
