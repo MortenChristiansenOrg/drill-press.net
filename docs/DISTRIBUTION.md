@@ -201,13 +201,15 @@ Dispatch the `Publish release` workflow on `main` with the package version; no
 tags, manual package edits or uploads are needed:
 
 ```sh
-gh workflow run release.yml --ref main -f version=1.0.0-rc.1
+gh workflow run release.yml --ref main -f version=1.0.0-rc.1 -f publish=true
 # For a stable release, use version=1.0.0 instead.
 ```
 
-The workflow first rejects other branches and versions whose `v` tag already
-points at another commit. It then validates the dispatched commit on Windows and
-Linux: formatting, Release build, pack, complete package inventory, unit and
+Omit `publish=true` to validate a version on any branch without tagging or
+publishing; the run keeps its packages and logs like a release does. When
+publishing, the workflow first rejects other branches and versions whose `v` tag
+already points at another commit. It then validates the dispatched commit on
+Windows and Linux: formatting, Release build, pack, complete package inventory, unit and
 integration tests, and CLI/SDK installation from copies of the actual artifacts.
 Formatting runs once on Linux. Separate native jobs require managed/NativeAOT
 parity on both platforms before publication; they do not rerun the test suite
@@ -223,7 +225,8 @@ no scheduled jobs or external xUnit repository checks.
 Malformed versions fail validation. Only after validation and native parity pass
 does the publication job create the annotated `v` tag on the validated commit, so
 a failed validation leaves no tag and the same version can be dispatched again
-once the cause is fixed on `main`. Only the publication job receives
+once the cause is fixed on `main`. Once the tag exists, recover as described in
+[Failed releases and reruns](#failed-releases-and-reruns) instead. Only the publication job receives
 `id-token: write` and permission to create tags and GitHub releases. After
 validation and artifact download,
 the pinned `NuGet/login` action exchanges the job's OIDC identity for a temporary
@@ -254,7 +257,7 @@ prerelease version does not need an additional `--prerelease` switch.
 ### Failed releases and reruns
 
 NuGet publication is not atomic. A failure can leave only some packages published.
-Runs for the same version are serialized and do not cancel a running publication.
+Publishing runs for the same version are serialized and do not cancel a running publication.
 Fix policy configuration or connectivity, then use **Re-run failed jobs** on the
 original workflow run so publication reuses its validated artifacts and obtains
 a fresh OIDC credential. A rerun accepts the tag that the failed run already

@@ -19,9 +19,11 @@ might require opt-in flags for more detailed information, etc.
   should be merged. Merge a pull request ONLY when the user directly instructs you
   to merge it.
 - Release by dispatching the release workflow on `main`:
-  `gh workflow run release.yml --ref main -f version=<version>`. It creates the tag
-  only after validation passes, so after a failure fix `main` and dispatch the same
-  version again. Do not push release tags yourself.
+  `gh workflow run release.yml --ref main -f version=<version> -f publish=true`.
+  Without `publish=true` it only validates, on any branch. It creates the tag only
+  after validation passes, so if a run fails before tagging, fix `main` and dispatch
+  the same version again; after tagging, follow "Failed releases and reruns" in
+  `docs/DISTRIBUTION.md`. Do not push release tags yourself.
 - Run the repository-local CSharpier on all changed C# and XML code before
   committing: `dotnet tool restore`, then `dotnet csharpier format <changed-paths>`.
   Use `dotnet csharpier format .` for the entire solution and
