@@ -18,6 +18,7 @@ internal static class CognitiveComplexityCounter
         var recursive = false;
         var complexity = 0;
         var pending = new Stack<(SyntaxNode Node, int Nesting)>();
+        Stack<SyntaxNode>? operators = null;
         pending.Push((root, 0));
         while (pending.TryPop(out var item))
         {
@@ -65,7 +66,7 @@ internal static class CognitiveComplexityCounter
                 or SyntaxKind.AndPattern
                 or SyntaxKind.OrPattern:
                     if (StartsOperatorRun(node, root))
-                        complexity += OperatorChanges(node);
+                        complexity += OperatorChanges(node, operators ??= new());
                     break;
                 case SyntaxKind.InvocationExpression when !recursive:
                     recursive = recursion.CallsItself((InvocationExpressionSyntax)node);
@@ -91,36 +92,53 @@ internal static class CognitiveComplexityCounter
         return outermost == root || !IsOperator(outermost.Parent);
     }
 
-    // Each change of operator in source order costs one, so a && b && c costs one and a || b && c || d three.
-    private static int OperatorChanges(SyntaxNode expression)
+    // Each change of operator in source order costs one, so a && b && c costs one and a || b && c || d three. An
+    // in-order walk of just the operators, through parentheses, visits them in source order.
+    private static int OperatorChanges(SyntaxNode expression, Stack<SyntaxNode> operators)
     {
         var changes = 0;
         var previous = SyntaxKind.None;
-        foreach (
-            var token in expression.DescendantTokens(node =>
-                node == expression
-                || IsOperator(node)
-                || node is ParenthesizedExpressionSyntax or ParenthesizedPatternSyntax
-            )
-        )
+        SyntaxNode? operand = expression;
+        while (true)
         {
-            var kind = token.Kind();
-            if (
-                kind
-                    is not (
-                        SyntaxKind.AmpersandAmpersandToken
-                        or SyntaxKind.BarBarToken
-                        or SyntaxKind.AndKeyword
-                        or SyntaxKind.OrKeyword
-                    )
-                || kind == previous
+            for (
+                operand = Unparenthesized(operand);
+                IsOperator(operand);
+                operand = Unparenthesized(Left(operand!))
             )
-                continue;
-            changes++;
-            previous = kind;
+                operators.Push(operand!);
+            if (!operators.TryPop(out var current))
+                return changes;
+            if (!current.IsKind(previous))
+            {
+                changes++;
+                previous = current.Kind();
+            }
+            operand = Right(current);
         }
-        return changes;
     }
+
+    private static SyntaxNode? Unparenthesized(SyntaxNode? node)
+    {
+        while (true)
+            switch (node)
+            {
+                case ParenthesizedExpressionSyntax parenthesized:
+                    node = parenthesized.Expression;
+                    break;
+                case ParenthesizedPatternSyntax parenthesized:
+                    node = parenthesized.Pattern;
+                    break;
+                default:
+                    return node;
+            }
+    }
+
+    private static SyntaxNode Left(SyntaxNode node) =>
+        node is BinaryExpressionSyntax binary ? binary.Left : ((BinaryPatternSyntax)node).Left;
+
+    private static SyntaxNode Right(SyntaxNode node) =>
+        node is BinaryExpressionSyntax binary ? binary.Right : ((BinaryPatternSyntax)node).Right;
 
     private static bool IsOperator(SyntaxNode? node) =>
         node.IsKind(SyntaxKind.LogicalAndExpression)

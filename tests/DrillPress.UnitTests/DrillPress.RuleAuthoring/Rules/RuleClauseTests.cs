@@ -216,7 +216,7 @@ public sealed class RuleClauseTests
         rules
             .Rule("TEST002", "Require.")
             .For(Code.MemberReferences)
-            .WithEvidence(_ => " ")
+            .WithEvidence(_ => " \t")
             .Require(reference => reference.MemberName == "A");
         var solution = RuleTestData.Solution(("A.cs", ["Empty"]));
 
@@ -247,6 +247,7 @@ public sealed class RuleClauseTests
     [Theory]
     [InlineData("first\nsecond")]
     [InlineData("\n")]
+    [InlineData("first\tsecond")]
     public void Evidence_must_be_a_single_line(string evidence)
     {
         var rules = new RuleCatalog();
@@ -260,7 +261,7 @@ public sealed class RuleClauseTests
         var exception = Assert.Throws<InvalidOperationException>(() => rules.Evaluate(solution));
 
         Assert.Equal(
-            $"Rule 'TEST001' returned evidence that is not a single line: '{evidence}'.",
+            $"Rule 'TEST001' returned evidence that is not a single line of text: '{evidence}'.",
             exception.Message
         );
     }

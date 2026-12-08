@@ -468,9 +468,9 @@ rules
     .Forbid();
 ```
 
-Both metrics walk syntax once. Recursion binds only calls with the function's name and
-an argument count it accepts; an unqualified call resolves from declarations instead when
-no other member, parameter or local of that name could capture it.
+Both metrics read syntax alone, except that recursion binds calls with the function's name
+and an argument count it accepts; an unqualified call resolves from declarations instead
+when no other member, parameter or local of that name could capture it.
 
 ## Tasks, signatures and overloads
 

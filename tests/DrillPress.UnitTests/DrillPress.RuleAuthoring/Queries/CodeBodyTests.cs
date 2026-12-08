@@ -95,6 +95,22 @@ public sealed class CodeBodyTests
     }
 
     [Theory]
+    [InlineData("static class E { static int M(this string s) => E.M(s); }")]
+    [InlineData("static class E { extension(string s) { int M() => E.M(s); } }")]
+    [InlineData(
+        "static partial class C { static partial void M(int n = 0); static partial void M(int n) => C.M(); }"
+    )]
+    public void Recursion_recognizes_calls_through_any_receiver(string source)
+    {
+        var body = FirstBody(source);
+
+        var complexity = body.CognitiveComplexity;
+
+        Assert.Equal(1, complexity);
+    }
+
+    [Theory]
+    [InlineData("class Outer { class Inner { void M() => M<int>(); } static void M<T>() { } }")]
     [InlineData(
         "class C : System.IDisposable { void System.IDisposable.Dispose() => Dispose(); public void Dispose() { } }"
     )]

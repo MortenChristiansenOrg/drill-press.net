@@ -77,15 +77,22 @@ internal sealed class RecursionProbe
         };
         if (name.ValueText != _name || !Accepts(invocation.ArgumentList.Arguments.Count, receiver))
             return false;
-        if (!receiver && (_unqualifiedCallsResolveToItself ??= ResolvesUnqualifiedCalls()))
+        if (
+            invocation.Expression is IdentifierNameSyntax
+            && (_unqualifiedCallsResolveToItself ??= ResolvesUnqualifiedCalls())
+        )
             return true;
         if (Symbol is not { } declared)
             return false;
         var target = _model.GetSymbolInfo(invocation).Symbol as IMethodSymbol;
-        return SymbolEqualityComparer.Default.Equals(
-            (target?.ReducedFrom ?? target)?.OriginalDefinition,
-            Definition(declared)
-        );
+        var called = (target?.ReducedFrom ?? target)?.OriginalDefinition;
+        var definition = Definition(declared);
+        // A static call of a member in an extension block binds to the implementation the compiler generates for it.
+        return SymbolEqualityComparer.Default.Equals(called, definition)
+            || SymbolEqualityComparer.Default.Equals(
+                called,
+                definition.AssociatedExtensionImplementation
+            );
     }
 
     // A call to a partial method binds to its definition part, while the body belongs to the implementation.
@@ -93,12 +100,28 @@ internal sealed class RecursionProbe
         method.PartialDefinitionPart ?? method;
 
     // Required parameters skip defaults, params arrays and attributed parameters, which [Optional] can make optional.
-    // A receiver supplies an extension method's first argument.
+    // A receiver may supply an extension method's first argument, unless it names the static class, and a static call
+    // of an extension block member passes the receiver as an extra first argument. A partial method's
+    // defaults can be on its other declaration, so any count could fit.
     private bool Accepts(int arguments, bool receiver)
     {
         var parameters = _parameters!.Parameters;
-        if (receiver && parameters.Count > 0 && parameters[0].Modifiers.Any(SyntaxKind.ThisKeyword))
-            arguments++;
+        if (
+            _declaration is MemberDeclarationSyntax member
+            && member.Modifiers.Any(SyntaxKind.PartialKeyword)
+        )
+            return true;
+        return Fits(parameters, arguments)
+            || receiver
+                && parameters.Count > 0
+                && parameters[0].Modifiers.Any(SyntaxKind.ThisKeyword)
+                && Fits(parameters, arguments + 1)
+            || _declaration!.Parent is ExtensionBlockDeclarationSyntax
+                && Fits(parameters, arguments - 1);
+    }
+
+    private static bool Fits(SeparatedSyntaxList<ParameterSyntax> parameters, int arguments)
+    {
         var required = 0;
         foreach (var parameter in parameters)
             if (
@@ -112,17 +135,27 @@ internal sealed class RecursionProbe
         return arguments >= required && (unbounded || arguments <= parameters.Count);
     }
 
-    // An unqualified call of an ordinary method's own name binds to the method itself when its type and base types
-    // declare nothing else of that name and the method declares no parameter, local or local function of it.
+    // An unqualified call of an ordinary class, struct or record method's own name binds to the method itself when
+    // neither its type, the types containing it, nor their base types declare anything else of that name, and neither
+    // the method nor a primary constructor declares a parameter, local or local function of it.
     private bool ResolvesUnqualifiedCalls() =>
-        _declaration is MethodDeclarationSyntax { ExplicitInterfaceSpecifier: null } method
-        && Symbol is { ContainingType.TypeKind: not TypeKind.Interface } declared
+        _declaration
+            is MethodDeclarationSyntax
+            {
+                ExplicitInterfaceSpecifier: null,
+                Parent: TypeDeclarationSyntax type,
+            } method
+        && type is ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax
+        && Symbol is { } declared
         && IsOnlyMemberNamed(declared.ContainingType, Definition(declared))
-        && !DeclaresOtherwise(method);
+        && !DeclaresOtherwise(method)
+        && type.ParameterList?.Parameters.Any(parameter => parameter.Identifier.ValueText == _name)
+            != true;
 
     private static bool IsOnlyMemberNamed(INamedTypeSymbol type, IMethodSymbol method)
     {
-        for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+        for (INamedTypeSymbol? scope = type; scope is not null; scope = scope.ContainingType)
+        for (INamedTypeSymbol? current = scope; current is not null; current = current.BaseType)
             foreach (var member in current.GetMembers(method.Name))
                 if (!SymbolEqualityComparer.Default.Equals(member, method))
                     return false;

@@ -70,12 +70,15 @@ internal sealed class CandidateRule<T>(
         var supplied = detail?.Invoke(candidate);
         if (evidence?.Invoke(candidate) is not { } written)
             return supplied;
-        if (written.Any(char.IsControl) || written.Contains('\u2028') || written.Contains('\u2029'))
-            throw new InvalidOperationException(
-                $"Rule '{descriptor.Id}' returned evidence that is not a single line: '{written}'."
-            );
-        if (string.IsNullOrWhiteSpace(written))
+        var breaksLine = written.Any(character =>
+            character is '\r' or '\n' or '\u0085' or '\u2028' or '\u2029'
+        );
+        if (!breaksLine && string.IsNullOrWhiteSpace(written))
             return supplied;
+        if (breaksLine || written.Any(char.IsControl))
+            throw new InvalidOperationException(
+                $"Rule '{descriptor.Id}' returned evidence that is not a single line of text: '{written}'."
+            );
         return supplied is null ? written : supplied + "; " + written;
     }
 
