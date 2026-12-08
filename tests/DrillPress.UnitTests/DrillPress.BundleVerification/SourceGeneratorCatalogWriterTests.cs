@@ -76,7 +76,7 @@ public sealed class SourceGeneratorCatalogWriterTests
             ]) {}
             }
 
-            """.ReplaceLineEndings("\n"),
+            """,
             files.File.ReadAllText("/catalogue/SourceGenerators.g.cs")
         );
         Assert.Equal(

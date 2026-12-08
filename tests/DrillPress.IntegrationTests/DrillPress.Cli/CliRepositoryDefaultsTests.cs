@@ -31,7 +31,7 @@ public sealed class CliRepositoryDefaultsTests(PackageFixture fixture) : Integra
                 Checkout.cs
                   +9:9
 
-                """.ReplaceLineEndings("\n"),
+                """,
                 ""
             ),
             result
@@ -133,7 +133,7 @@ public sealed class CliRepositoryDefaultsTests(PackageFixture fixture) : Integra
                 third_party/Vendor/VendorClock.cs
                   11:9 [missing reason]
 
-                """.ReplaceLineEndings("\n"),
+                """,
                 ""
             ),
             result
@@ -188,7 +188,7 @@ public sealed class CliRepositoryDefaultsTests(PackageFixture fixture) : Integra
                 }
             }
 
-            """.ReplaceLineEndings("\n"),
+            """,
             await FileSystem.File.ReadAllTextAsync(
                 FileSystem.Path.Combine(repository, "src", "Shop", "Checkout.cs"),
                 TestContext.Current.CancellationToken

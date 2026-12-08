@@ -216,7 +216,7 @@ public sealed class ReportingQueriesTests(SdkFixture fixture) : IClassFixture<Sd
             A.cs
               1
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
     }

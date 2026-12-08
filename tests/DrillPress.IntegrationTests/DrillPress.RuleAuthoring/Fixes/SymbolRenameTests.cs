@@ -261,7 +261,7 @@ public sealed class SymbolRenameTests(SdkFixture fixture) : IClassFixture<SdkFix
               1:35
                 fix withheld: `Fetch` at 1:30 binds differently after the rename
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
     }
@@ -323,7 +323,7 @@ public sealed class SymbolRenameTests(SdkFixture fixture) : IClassFixture<SdkFix
               1:36
                 fix withheld: B.cs in App references the symbol from another project, and project references are validated as they were
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
     }

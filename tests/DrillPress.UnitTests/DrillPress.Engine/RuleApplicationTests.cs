@@ -97,7 +97,7 @@ public sealed class RuleApplicationTests
               8:35
               9:36
 
-            """.ReplaceLineEndings("\n"),
+            """,
             new CompactDiagnosticRenderer(_fileSystem).Render(
                 BundleResponseProtocol.Read(output.ToString(), snapshot)
             )
@@ -220,7 +220,7 @@ public sealed class RuleApplicationTests
             Library/Moved.cs
               1:14
 
-            """.ReplaceLineEndings("\n"),
+            """,
             new CompactDiagnosticRenderer(_fileSystem).Render(
                 BundleResponseProtocol.Read(output.ToString(), snapshot)
             )
@@ -523,7 +523,7 @@ public sealed class RuleApplicationTests
                   1
                     fix withheld: the fix edits or moves a file outside the analysis target, in an excluded project or path, or in generated source
 
-                """.ReplaceLineEndings("\n")
+                """
             ),
             (
                 exitCode,

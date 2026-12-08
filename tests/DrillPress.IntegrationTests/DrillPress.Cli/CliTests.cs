@@ -24,7 +24,7 @@ public sealed class CliTests : IntegrationTest
             Sample Solution/src/WidgetLibrary/WidgetService.cs
               7:43
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.StandardOutput
         );
         Assert.Empty(
@@ -46,7 +46,7 @@ public sealed class CliTests : IntegrationTest
                 <Nullable>enable</Nullable>
               </PropertyGroup>
             </Project>
-            """.ReplaceLineEndings("\n"),
+            """,
             TestContext.Current.CancellationToken
         );
         await FileSystem.File.WriteAllTextAsync(
@@ -145,7 +145,7 @@ public sealed class CliTests : IntegrationTest
             Sample Solution/src/WidgetLibrary/Contracts.cs
               +10:29
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.StandardOutput
         );
         Assert.Empty(

@@ -1,2 +1,4 @@
-# Keep solution files consistent when using Git from Windows and Linux.
-*.slnx text eol=lf
+# Check out every text file with LF on all platforms. Raw string literals in tests
+# then have the same line endings on Windows and Linux; tests that exercise CRLF
+# input construct it explicitly.
+* text=auto eol=lf

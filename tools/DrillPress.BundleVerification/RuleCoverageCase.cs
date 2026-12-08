@@ -28,7 +28,7 @@ internal sealed class RuleCoverageCase(IFileSystem fileSystem, string root, stri
                 Assert.Single(values);
             }
         }
-        """.ReplaceLineEndings("\n");
+        """;
 
     public async Task<BundleCase> CreateAsync(string buildHost)
     {

@@ -44,7 +44,7 @@ public sealed class ReusableFixTests(SdkFixture fixture) : IClassFixture<SdkFixt
               4:26
               +5:15
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
         Assert.Equal(
@@ -75,7 +75,7 @@ public sealed class ReusableFixTests(SdkFixture fixture) : IClassFixture<SdkFixt
                     {
                         class A { }
                     }
-                    """.ReplaceLineEndings("\n")
+                    """
                 ),
             ]
         );

@@ -68,7 +68,7 @@ public sealed class InitializerAssignmentTests(SdkFixture fixture) : IClassFixtu
               5:23
                 fix withheld: `Log(new B())` at 5:19 receives different compiler-supplied arguments, such as a caller line number
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(source, result.FixedText("A.cs"));

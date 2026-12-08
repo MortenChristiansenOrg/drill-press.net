@@ -171,9 +171,9 @@ with GitHub OIDC. No long-lived API key or `NUGET_API_KEY` GitHub secret is need
 1. Ensure your NuGet account owns or can publish all six package IDs listed above.
 2. Open the repository's **Settings → Environments** and create or select **nuget**.
    Under **Deployment branches and tags**, select **Selected branches and tags**
-   and add a **Tag** rule matching `v*`. Leave required reviewers and wait timers
-   disabled for unattended releases. Protect release tags against deletion or
-   movement and limit who can create them.
+   and add a **Branch** rule matching `main`. Leave required reviewers and wait
+   timers disabled for unattended releases. Add a tag ruleset for `refs/tags/v*`
+   that restricts updates and deletions, so a published tag never moves.
 3. In that environment's **Environment variables**, add **NUGET_USER** with your
    nuget.org account's profile name, not your email address or GitHub username.
    For an organization-owned policy, use the NuGet user who created the policy
@@ -197,16 +197,19 @@ remove its GitHub secret and revoke that key on nuget.org. The workflow no longe
 reads it. A policy shown as temporarily active must receive a successful publish
 within its activation window; if it expires first, reactivate it in nuget.org.
 
-Push a tag on the commit to release; no manual package edits or uploads are needed:
+Dispatch the `Publish release` workflow on `main` with the package version; no
+tags, manual package edits or uploads are needed:
 
 ```sh
-git tag -a v1.0.0-rc.1 -m "Release 1.0.0-rc.1"
-git push origin v1.0.0-rc.1
-# For a stable release, use v1.0.0 instead.
+gh workflow run release.yml --ref main -f version=1.0.0-rc.1 -f publish=true
+# For a stable release, use version=1.0.0 instead.
 ```
 
-The `Publish release` workflow validates the exact tagged commit on Windows and
-Linux: formatting, Release build, pack, complete package inventory, unit and
+Omit `publish=true` to validate a version on any branch without tagging or
+publishing; the run keeps its packages and logs like a release does. When
+publishing, the workflow first rejects other branches and versions whose `v` tag
+already points at another commit. It then validates the dispatched commit on
+Windows and Linux: formatting, Release build, pack, complete package inventory, unit and
 integration tests, and CLI/SDK installation from copies of the actual artifacts.
 Formatting runs once on Linux. Separate native jobs require managed/NativeAOT
 parity on both platforms before publication; they do not rerun the test suite
@@ -219,9 +222,13 @@ the full OS/version Cartesian matrix is not repeated for ordinary changes.
 NuGet dependencies are cached, and superseded CI runs are cancelled. There are
 no scheduled jobs or external xUnit repository checks.
 
-Malformed `v*` tags fail validation; other tags
-are ignored. Only the tag workflow's publication job receives `id-token: write`
-and permission to create GitHub releases. After validation and artifact download,
+Malformed versions fail validation. Only after validation and native parity pass
+does the publication job create the annotated `v` tag on the validated commit, so
+a failed validation leaves no tag and the same version can be dispatched again
+once the cause is fixed on `main`. Once the tag exists, recover as described in
+[Failed releases and reruns](#failed-releases-and-reruns) instead. Only the publication job receives
+`id-token: write` and permission to create tags and GitHub releases. After
+validation and artifact download,
 the pinned `NuGet/login` action exchanges the job's OIDC identity for a temporary
 NuGet credential.
 The publisher receives that action output through its `NUGET_API_KEY` process
@@ -250,10 +257,14 @@ prerelease version does not need an additional `--prerelease` switch.
 ### Failed releases and reruns
 
 NuGet publication is not atomic. A failure can leave only some packages published.
-Same-tag workflow runs are serialized and do not cancel a running publication.
+Publishing runs for the same version are serialized and do not cancel a running publication.
 Fix policy configuration or connectivity, then use **Re-run failed jobs** on the
 original workflow run so publication reuses its validated artifacts and obtains
-a fresh OIDC credential. For authentication failures, check `NUGET_USER`, the
+a fresh OIDC credential. A rerun accepts the tag that the failed run already
+created on the same commit. The tag is created after the packages are revalidated
+and the NuGet credential is obtained, immediately before the first upload; if
+creating it fails, nothing was published and the same version can be dispatched
+again. For authentication failures, check `NUGET_USER`, the
 policy owner and activation status, and the repository, workflow filename, and
 environment values against the table above. An expired temporary credential also
 requires rerunning the job; no stored key needs rotation. Do not move
@@ -270,9 +281,9 @@ and can be retried through the workflow.
 
 If all packages were published but GitHub release creation failed, rerunning the
 publication job verifies and skips them, then creates or updates the release.
-If artifacts have expired, a complete rerun rebuilds the tagged source and still
-requires exact payload matches for any existing packages; use a new version if
-the rebuild differs. A failed run must not be interpreted as a complete release.
+GitHub allows reruns for 30 days. Within that window, a complete rerun rebuilds
+the same commit and still requires exact payload matches for any existing
+packages. After it, or if the rebuild differs, release a new version. A failed run must not be interpreted as a complete release.
 
 For local validation without any publication:
 

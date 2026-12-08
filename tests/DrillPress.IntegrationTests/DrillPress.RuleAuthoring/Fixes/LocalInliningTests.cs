@@ -431,7 +431,7 @@ public sealed class LocalInliningTests(SdkFixture fixture) : IClassFixture<SdkFi
               18:9
                 fix withheld: Other (net10.0): the read is part of `Use(value)` at 19:9, which a [Conditional] attribute or a missing partial implementation may compile away; the read is part of `Use(value)` at 19:9, which a [Conditional] attribute or a missing partial implementation may compile away
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(

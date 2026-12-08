@@ -149,7 +149,7 @@ public sealed class TimeProviderReplacementTests(SdkFixture fixture) : IClassFix
               4:45
                 fix withheld: the creation has an object initializer, which the replacement would drop
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(source, result.FixedText("A.cs"));

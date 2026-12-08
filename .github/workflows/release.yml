@@ -1,28 +1,73 @@
 name: Publish release
 
+# Validates a version on any branch; with publish selected, releases it from main. The
+# tag is created only after every validation job has passed and immediately before the
+# first upload, so a run that fails earlier leaves no tag and the same version can be
+# dispatched again once main is fixed. After tagging, rerun the failed jobs instead.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Package version without a leading v, such as 1.2.3 or 1.2.3-preview.1.
+        required: true
+        type: string
+      publish:
+        description: Tag and publish to nuget.org after validation passes (main only).
+        required: false
+        type: boolean
+        default: false
+
+run-name: ${{ inputs.publish && 'Release' || 'Validate' }} ${{ inputs.version }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: nuget-release-${{ github.ref }}
+  # Publishing runs for one version queue behind each other; validation runs never replace them.
+  group: ${{ inputs.publish && format('nuget-release-{0}', inputs.version) || format('release-validation-{0}', github.run_id) }}
   cancel-in-progress: false
 
+env:
+  RELEASE_TAG: v${{ inputs.version }}
+
 jobs:
+  preflight:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require main and an unused version
+        if: inputs.publish
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Releases run from main; this run uses $GITHUB_REF."
+            exit 1
+          fi
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" \
+            --jq "map(select(.ref == \"refs/tags/$RELEASE_TAG\")) | length")
+          if [[ "$tagged" != 0 ]]; then
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG" --jq .sha)
+            if [[ "$commit" != "$GITHUB_SHA" ]]; then
+              echo "::error::$RELEASE_TAG already tags $commit; choose an unused version."
+              exit 1
+            fi
+            echo "$RELEASE_TAG already tags $GITHUB_SHA; resuming that release."
+          fi
+
   validate:
+    needs: preflight
     uses: ./.github/workflows/release-validation.yml
     with:
-      tag: ${{ github.ref_name }}
+      tag: v${{ inputs.version }}
 
   native:
+    needs: preflight
     uses: ./.github/workflows/native-bundles.yml
 
   publish:
     needs: [validate, native]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: inputs.publish
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 60
     environment: nuget
@@ -30,7 +75,6 @@ jobs:
       contents: write
       id-token: write
     env:
-      RELEASE_TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -39,13 +83,32 @@ jobs:
       - uses: ./.github/actions/setup-dotnet
       - uses: actions/download-artifact@v4
         with:
-          name: packages-${{ github.ref_name }}-Linux
+          name: packages-${{ env.RELEASE_TAG }}-Linux
           path: artifacts/packages
+      - name: Revalidate the downloaded packages
+        run: dotnet run --project tools/DrillPress.Release -c Release -- validate "$RELEASE_TAG" artifacts/packages
       - name: Authenticate to NuGet with GitHub OIDC
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         id: nuget-login
         with:
           user: ${{ vars.NUGET_USER }}
+      - name: Tag the validated commit
+        run: |
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" \
+            --jq "map(select(.ref == \"refs/tags/$RELEASE_TAG\")) | length")
+          if [[ "$tagged" != 0 ]]; then
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG" --jq .sha)
+            if [[ "$commit" != "$GITHUB_SHA" ]]; then
+              echo "::error::$RELEASE_TAG tags $commit, not the validated $GITHUB_SHA."
+              exit 1
+            fi
+            exit 0
+          fi
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/tags" \
+            -f tag="$RELEASE_TAG" -f message="Release ${RELEASE_TAG#v}" \
+            -f object="$GITHUB_SHA" -f type=commit --jq .sha)
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/$RELEASE_TAG" -f sha="$tag" > /dev/null
       - name: Publish and verify all six packages
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}

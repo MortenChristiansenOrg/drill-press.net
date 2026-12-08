@@ -61,7 +61,7 @@ public sealed class CliBaselineTests : IntegrationTest
             {FileSystem.Path.GetRelativePath(RepositoryRoot, added).Replace('\\', '/')}
               1
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.StandardOutput
         );
         Assert.Empty(

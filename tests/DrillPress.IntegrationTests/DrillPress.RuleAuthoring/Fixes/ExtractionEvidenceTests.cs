@@ -141,7 +141,7 @@ public sealed class ExtractionEvidenceTests(SdkFixture fixture) : IClassFixture<
             A.cs
               +3:35
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
         Assert.Equal(

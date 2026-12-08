@@ -461,7 +461,7 @@ public sealed class InvocationQueriesTests(SdkFixture fixture) : IClassFixture<S
               7:9
               8:23
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
     }

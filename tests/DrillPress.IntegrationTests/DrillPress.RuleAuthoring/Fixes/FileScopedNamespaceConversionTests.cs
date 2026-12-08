@@ -45,7 +45,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
               2
                 fix withheld: `Line()` at 5:20 receives different compiler-supplied arguments, such as a caller line number
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(source, result.FixedText("A.cs"));
@@ -71,7 +71,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
                 class A { }
             }
 
-            """.ReplaceLineEndings("\n");
+            """;
         workspace.AddProject("A", [new("A.cs", source)]);
 
         var result = await workspace.CheckAsync(Rules(), TestContext.Current.CancellationToken);
@@ -82,7 +82,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
             A.cs
               +3
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(
@@ -102,7 +102,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
             [Line]
             class A { }
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("A.cs")
         );
     }
@@ -124,7 +124,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
               1
                 fix withheld: `""" abc """u8` at 5:23 changes its value with the indentation
 
-            """".ReplaceLineEndings("\n"),
+            """",
             result.ExplainedOutput
         );
         Assert.Equal(source, result.FixedText("A.cs"));
@@ -153,7 +153,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
                         }
                     }
 
-                    """".ReplaceLineEndings("\n")
+                    """"
                 ),
             ]
         );
@@ -175,7 +175,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
                         """;
             }
 
-            """".ReplaceLineEndings("\n"),
+            """",
             result.FixedText("A.cs")
         );
     }
@@ -206,7 +206,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
               1
                 fix withheld: `@"first second"` at 5:23 is multiline text whose value the indentation change would alter
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(source, result.FixedText("A.cs"));
@@ -240,7 +240,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
                         }
                     }
 
-                    """.ReplaceLineEndings("\n")
+                    """
                 ),
             ]
         );
@@ -267,7 +267,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
                 string Name { get; set; }
             }
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("Migration.cs")
         );
     }
@@ -296,7 +296,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
               1
                 fix withheld: the conversion does not support the directive `#if DEBUG` at 3:1
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(source, result.FixedText("A.cs"));
@@ -330,7 +330,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
               7
                 fix withheld: the inactive text at 2:1 may declare another namespace or member
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(source, result.FixedText("A.cs"));
@@ -356,7 +356,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
                         class A { }
                     }
 
-                    """.ReplaceLineEndings("\n")
+                    """
                 ),
             ]
         );
@@ -374,7 +374,7 @@ public sealed class FileScopedNamespaceConversionTests(SdkFixture fixture)
 
             class A { }
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("A.cs")
         );
     }

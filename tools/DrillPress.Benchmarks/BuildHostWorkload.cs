@@ -77,9 +77,7 @@ public sealed class BuildHostWorkload(IFileSystem fileSystem)
             )}  </ItemGroup>
             </Project>
 
-            """.ReplaceLineEndings(
-                "\n"
-            )
+            """
         );
         var upstream = references.Length > 0 ? $"{references[0]}.Service0" : "object";
         for (var index = 0; index < FilesPerProject; index++)
@@ -102,7 +100,7 @@ public sealed class BuildHostWorkload(IFileSystem fileSystem)
                     private static partial Regex Pattern();
                 }
 
-                """.ReplaceLineEndings("\n")
+                """
             );
         _fileSystem.File.WriteAllText(
             _fileSystem.Path.Combine(directory, "Serialization.cs"),
@@ -117,9 +115,7 @@ public sealed class BuildHostWorkload(IFileSystem fileSystem)
                 )
             )}}internal sealed partial class SerializationContext : JsonSerializerContext { }
 
-            """.ReplaceLineEndings(
-                "\n"
-            )
+            """
         );
     }
 }

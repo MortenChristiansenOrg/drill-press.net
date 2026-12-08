@@ -303,7 +303,7 @@ public sealed class CoverageCollectorTests
               9:34 [coverage: unknown (unsupported-mapping)]
               9:47 [coverage: unknown (unsupported-mapping)]
 
-            """.ReplaceLineEndings("\n"),
+            """,
             rendered
         );
     }
@@ -670,7 +670,7 @@ public sealed class CoverageCollectorTests
               7:9
             skipped coverage rules: COV001, COV002
 
-            """.ReplaceLineEndings("\n"),
+            """,
             rendered
         );
     }

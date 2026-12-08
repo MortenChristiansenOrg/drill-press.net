@@ -173,7 +173,7 @@ public sealed class CliFixTests
             B.cs
               1:3
 
-            """.ReplaceLineEndings("\n"),
+            """,
             output.ToString().ReplaceLineEndings("\n")
         );
         Assert.Equal(["host", "rules"], runner.Calls.Select(call => call.Executable));
@@ -352,7 +352,7 @@ public sealed class CliFixTests
             A.cs
               1:3
 
-            """.ReplaceLineEndings("\n"),
+            """,
             output.ToString()
         );
         Assert.Equal("", error.ToString());
@@ -392,7 +392,7 @@ public sealed class CliFixTests
               1:3
                 fix withheld: its fix shares edits with a fix for a rule outside --fix-complexity
 
-            """.ReplaceLineEndings("\n"),
+            """,
             output.ToString()
         );
     }
