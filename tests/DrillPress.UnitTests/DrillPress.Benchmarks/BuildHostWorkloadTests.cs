@@ -28,7 +28,7 @@ public sealed class BuildHostWorkloadTests
               <Project Path="AppTests/AppTests.csproj" />
             </Solution>
 
-            """.ReplaceLineEndings("\n"),
+            """,
             _fileSystem.File.ReadAllText(solution)
         );
         Assert.Equal(
@@ -44,7 +44,7 @@ public sealed class BuildHostWorkloadTests
               </ItemGroup>
             </Project>
 
-            """.ReplaceLineEndings("\n"),
+            """,
             _fileSystem.File.ReadAllText(
                 _fileSystem.Path.Combine(directory, "AppTests", "AppTests.csproj")
             )
@@ -67,7 +67,7 @@ public sealed class BuildHostWorkloadTests
                 private static partial Regex Pattern();
             }
 
-            """.ReplaceLineEndings("\n"),
+            """,
             _fileSystem.File.ReadAllText(
                 _fileSystem.Path.Combine(directory, "AppTests", "Service7.cs")
             )

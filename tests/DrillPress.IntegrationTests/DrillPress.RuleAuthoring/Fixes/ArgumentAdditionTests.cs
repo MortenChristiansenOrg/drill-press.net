@@ -98,7 +98,7 @@ public sealed class ArgumentAdditionTests(SdkFixture fixture) : IClassFixture<Sd
               1:46
                 fix withheld: Run has no token parameter; declare the overload change with ExpectOverloadChange
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
     }

@@ -45,7 +45,7 @@ public sealed class SourceGenerationSessionTests
             Use.cs
               1:14
 
-            """.ReplaceLineEndings("\n"),
+            """,
             await fixture.RenderAsync()
         );
     }
@@ -70,7 +70,7 @@ public sealed class SourceGenerationSessionTests
             Use.cs
               1:14
 
-            """.ReplaceLineEndings("\n"),
+            """,
             await fixture.RenderAsync()
         );
     }
@@ -102,7 +102,7 @@ public sealed class SourceGenerationSessionTests
             Use.cs
               1:14
 
-            """.ReplaceLineEndings("\n"),
+            """,
             await fixture.RenderAsync()
         );
     }
@@ -133,7 +133,7 @@ public sealed class SourceGenerationSessionTests
             Use.cs
               1:14
 
-            """.ReplaceLineEndings("\n"),
+            """,
             await fixture.RenderAsync()
         );
     }
@@ -160,7 +160,7 @@ public sealed class SourceGenerationSessionTests
             Use.cs
               1:14
 
-            """.ReplaceLineEndings("\n"),
+            """,
             await fixture.RenderAsync()
         );
     }
@@ -195,7 +195,7 @@ public sealed class SourceGenerationSessionTests
             Use.cs
               1:14
 
-            """.ReplaceLineEndings("\n"),
+            """,
             await fixture.RenderAsync()
         );
     }

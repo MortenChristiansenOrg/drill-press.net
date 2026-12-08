@@ -86,7 +86,7 @@ public sealed class CliApplicationTests
             Shared.cs
               1:3 [coverage: unknown (unsupported-mapping)] [review] Review mapping.
 
-            """.ReplaceLineEndings("\n"),
+            """,
             output.ToString()
         );
     }
@@ -170,7 +170,7 @@ public sealed class CliApplicationTests
             to <skills-directory>/drillpress-rules (default .claude/skills).
             Exit codes: 0 no violations (review findings may appear), 1 violations, 2 failure. Fix failures may retain completed writes.
 
-            """.ReplaceLineEndings("\n"),
+            """,
             output.ToString()
         );
         Assert.Equal(directories, _fileSystem.AllDirectories);
@@ -685,7 +685,7 @@ public sealed class CliApplicationTests
               +1:3
             skipped coverage rules: COV001, COV002
 
-            """.ReplaceLineEndings("\n"),
+            """,
             output.ToString()
         );
     }
@@ -1006,7 +1006,7 @@ public sealed class CliApplicationTests
             C.cs
               +1:3
 
-            """.ReplaceLineEndings("\n"),
+            """,
             output.ToString()
         );
         Assert.Equal("", error.ToString());

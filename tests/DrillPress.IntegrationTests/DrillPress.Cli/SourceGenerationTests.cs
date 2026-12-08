@@ -171,7 +171,7 @@ public sealed class SourceGenerationTests : IntegrationTest
                 B/Use.cs
                   1:14
 
-                """.ReplaceLineEndings("\n")
+                """
             ),
             (ordinary.ExitCode, ordinary.StandardError, ordinary.StandardOutput)
         );

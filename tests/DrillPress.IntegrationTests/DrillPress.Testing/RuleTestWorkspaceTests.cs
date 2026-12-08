@@ -436,7 +436,7 @@ public sealed class RuleTestWorkspaceTests(SdkFixture fixture) : IClassFixture<S
             Program.cs
               1:16
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
         Assert.Equal(

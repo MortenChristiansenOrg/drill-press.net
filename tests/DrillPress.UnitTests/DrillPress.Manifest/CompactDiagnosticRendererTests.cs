@@ -53,7 +53,7 @@ public sealed class CompactDiagnosticRendererTests
                 UnsupportedExpressionMapping: The current mapping cannot distinguish this expression; additional tests alone may not resolve it.
                 range Evidence.cs 0+10: covered
 
-            """.ReplaceLineEndings("\n"),
+            """,
             output
         );
     }
@@ -120,7 +120,7 @@ public sealed class CompactDiagnosticRendererTests
                 z.cs
                   3
 
-                """.ReplaceLineEndings("\n")
+                """
             ),
             output
         );
@@ -163,7 +163,7 @@ public sealed class CompactDiagnosticRendererTests
               complex 4
             skipped coverage rules: COV001
 
-            """.ReplaceLineEndings("\n"),
+            """,
             output
         );
     }
@@ -270,7 +270,7 @@ public sealed class CompactDiagnosticRendererTests
             File.cs
               1
 
-            """.ReplaceLineEndings("\n"),
+            """,
             standard
         );
         Assert.Equal(
@@ -283,7 +283,7 @@ public sealed class CompactDiagnosticRendererTests
             File.cs
               1
 
-            """.ReplaceLineEndings("\n"),
+            """,
             annotated
         );
     }

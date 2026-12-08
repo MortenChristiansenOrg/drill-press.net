@@ -88,7 +88,7 @@ public sealed class InstalledPackageTests(PackageFixture fixture) : IntegrationT
             ../Target/Source.cs
               +3:35
 
-            """.ReplaceLineEndings("\n"),
+            """,
             check.StandardOutput
         );
         Assert.Equal((0, "", ""), fix);
@@ -100,7 +100,7 @@ public sealed class InstalledPackageTests(PackageFixture fixture) : IntegrationT
             {
                 public static string Value => "";
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             await FileSystem.File.ReadAllTextAsync(
                 FileSystem.Path.Combine(fixture.Consumer, "Target", "Source.cs"),
                 TestContext.Current.CancellationToken
@@ -152,7 +152,7 @@ public sealed class InstalledPackageTests(PackageFixture fixture) : IntegrationT
                 Source.cs
                   +3:35
 
-                """.ReplaceLineEndings("\n"),
+                """,
                 ""
             ),
             check
@@ -165,7 +165,7 @@ public sealed class InstalledPackageTests(PackageFixture fixture) : IntegrationT
             {
                 public static string Value => "";
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             await FileSystem.File.ReadAllTextAsync(
                 FileSystem.Path.Combine(targetDirectory, "Source.cs"),
                 TestContext.Current.CancellationToken
@@ -196,7 +196,7 @@ public sealed class InstalledPackageTests(PackageFixture fixture) : IntegrationT
             {
                 public static string Value => string.Empty;
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             await FileSystem.File.ReadAllTextAsync(
                 FileSystem.Path.Combine(fixture.Consumer, "Target", "Source.cs"),
                 TestContext.Current.CancellationToken
@@ -252,7 +252,7 @@ public sealed class InstalledPackageTests(PackageFixture fixture) : IntegrationT
             {
                 public static string Value => string.Empty;
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             await FileSystem.File.ReadAllTextAsync(
                 FileSystem.Path.Combine(fixture.Consumer, "Target", "Source.cs"),
                 TestContext.Current.CancellationToken

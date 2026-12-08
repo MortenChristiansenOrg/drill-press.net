@@ -78,7 +78,7 @@ public sealed class ModifierAdditionTests(SdkFixture fixture) : IClassFixture<Sd
               1:14
                 fix withheld: B derives from the class
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
     }

@@ -202,7 +202,7 @@ public sealed class BlockWrappingTests(SdkFixture fixture) : IClassFixture<SdkFi
             A.cs
               +6:13
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(
@@ -254,7 +254,7 @@ public sealed class BlockWrappingTests(SdkFixture fixture) : IClassFixture<SdkFi
               6:19
                 fix withheld: `Log()` at 6:19 receives different compiler-supplied arguments, such as a caller line number
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
     }

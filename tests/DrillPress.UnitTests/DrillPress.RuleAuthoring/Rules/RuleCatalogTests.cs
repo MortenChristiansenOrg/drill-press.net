@@ -227,7 +227,7 @@ public sealed class RuleCatalogTests
             Orders.cs
               1:37
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
     }
@@ -262,7 +262,7 @@ public sealed class RuleCatalogTests
             Shared.cs
               +1:71
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
         Assert.Equal(
@@ -309,7 +309,7 @@ public sealed class RuleCatalogTests
               1:37
                 fix withheld: the fix edits or moves a file outside the analysis target, in an excluded project or path, or in generated source
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
     }
@@ -377,7 +377,7 @@ public sealed class RuleCatalogTests
             System.cs
               1
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
     }

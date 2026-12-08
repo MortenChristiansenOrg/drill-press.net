@@ -95,7 +95,7 @@ public sealed class AcceptedSourceResolverTests
             1
             2
 
-            """.ReplaceLineEndings("\n"),
+            """,
             _batchInput
         );
         Assert.Equal(_work, _acceptedRoot);

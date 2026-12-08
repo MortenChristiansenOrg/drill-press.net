@@ -49,7 +49,7 @@ public sealed class ReadableExtractionTests(SdkFixture fixture) : IClassFixture<
             {{prefix}}Use(global::A.CreateUrl({{first}})); Use(global::A.CreateUrl({{second}})); }{{' '}}
                 private static string CreateUrl(string {{parameter}}) => $"/api/{{{parameter}}}";
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("A.cs")
         );
     }
@@ -101,7 +101,7 @@ public sealed class ReadableExtractionTests(SdkFixture fixture) : IClassFixture<
             class Item { public string ExternalId => "id"; } class Base { protected static string Encode(string value) => value; } class A : Base { static void Use(string value) {} void M(Item item) { Use(global::A.CreateUrl(item.ExternalId)); } 
                 private static string CreateUrl(string externalId) => $"/api/{Encode(externalId)}";
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("A.cs")
         );
     }
@@ -184,7 +184,7 @@ public sealed class ReadableExtractionTests(SdkFixture fixture) : IClassFixture<
             class A { static void Use(string value) {} void M() { Use(global::A._url); Use(global::A._url); } class Nested { void N() { Use("different"); } } 
                 private const string _url = "/api";
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("A.cs")
         );
     }

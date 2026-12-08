@@ -185,7 +185,7 @@ public sealed class ExpressionReplacementTests(SdkFixture fixture) : IClassFixtu
               1:75
                 fix withheld: the rule's SafeWhen proof returned false
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
     }

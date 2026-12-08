@@ -163,7 +163,7 @@ public sealed class CoverageCallEvidenceTests
             Shared.cs
               1:3
 
-            """.ReplaceLineEndings("\n"),
+            """,
             compact
         );
         Assert.Equal(
@@ -174,7 +174,7 @@ public sealed class CoverageCallEvidenceTests
                 Execution {fixture.Snapshot.Projects[0].Name} net10.0 context=first
                 call Shared.cs 0x6000001 IL_0008: block 3 not hit, unproven prefix, completion 4 not hit
 
-            """.ReplaceLineEndings("\n"),
+            """,
             detailed
         );
     }

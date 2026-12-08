@@ -30,7 +30,7 @@ public sealed class ExpressionExtractionTests(SdkFixture fixture) : IClassFixtur
             class A { static void Use(string value) {} void M() { Use(global::A.Route); Use(global::A.Route); } string N() => "/x";
                 private const string Route = "/x";
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("A.cs")
         );
     }
@@ -100,7 +100,7 @@ public sealed class ExpressionExtractionTests(SdkFixture fixture) : IClassFixtur
             class A { static void Use(string value) {} static string Encode(string value) => value; void M(string first, string second) { Use(global::A.Route(first)); Use(global::A.Route(second)); }
                 private static string Route(string value) => $"/x/{Encode(value)}";
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("A.cs")
         );
     }
@@ -227,7 +227,7 @@ public sealed class ExpressionExtractionTests(SdkFixture fixture) : IClassFixtur
             partial class A { void N() { Use(global::A.Route); }
                 private const string Route = "/x";
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("B.cs")
         );
     }
@@ -263,7 +263,7 @@ public sealed class ExpressionExtractionTests(SdkFixture fixture) : IClassFixtur
             class A { int Route; int Route1; static void Use(string value) {} void M() { Use(global::A.Route2); Use(global::A.Route2); }
                 private const string Route2 = "/x";
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("A.cs")
         );
     }
@@ -424,7 +424,7 @@ public sealed class ExpressionExtractionTests(SdkFixture fixture) : IClassFixtur
             class A { static void Use(string value) {} void M({{type}} first, {{type}} second) { Use(global::A.Route(first)); Use(global::A.Route(second)); }
                 private static string Route({{type}} value) => {{body}};
             }
-            """.ReplaceLineEndings("\n"),
+            """,
             result.FixedText("A.cs")
         );
     }

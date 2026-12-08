@@ -183,7 +183,7 @@ public sealed class CommentFixTests(SdkFixture fixture) : IClassFixture<SdkFixtu
             A.cs
               +14:9
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(
@@ -241,7 +241,7 @@ public sealed class CommentFixTests(SdkFixture fixture) : IClassFixture<SdkFixtu
               10:10
                 fix withheld: the proof rejected the edited compilation
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.ExplainedOutput
         );
         Assert.Equal(source, result.FixedText("A.cs"));
@@ -280,7 +280,7 @@ public sealed class CommentFixTests(SdkFixture fixture) : IClassFixture<SdkFixtu
             A.cs
               +7:9
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
         Assert.Equal(
@@ -359,7 +359,7 @@ public sealed class CommentFixTests(SdkFixture fixture) : IClassFixture<SdkFixtu
             A.cs
               9:23
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.Output
         );
         Assert.Equal(source.Text, result.FixedText("A.cs"));

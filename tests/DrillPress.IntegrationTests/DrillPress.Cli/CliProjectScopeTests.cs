@@ -62,7 +62,7 @@ public sealed class CliProjectScopeTests : IntegrationTest
             {leafPath}
               +1:51
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.StandardOutput
         );
     }
@@ -209,7 +209,7 @@ public sealed class CliProjectScopeTests : IntegrationTest
                 {Relative(root, "Leaf/Leaf.cs")}
                   +1:51
 
-                """.ReplaceLineEndings("\n"),
+                """,
                 ""
             ),
             (result.ExitCode, result.StandardOutput, result.StandardError)
@@ -264,7 +264,7 @@ public sealed class CliProjectScopeTests : IntegrationTest
             {Relative(root, "Scripts/Tool.cs")}
               +1:37
 
-            """.ReplaceLineEndings("\n"),
+            """,
             result.StandardOutput
         );
     }
@@ -292,7 +292,7 @@ public sealed class CliProjectScopeTests : IntegrationTest
                 {Relative(root, "Leaf/Leaf.csproj")} 1
                   trivial 1
 
-                """.ReplaceLineEndings("\n"),
+                """,
                 ""
             ),
             before
