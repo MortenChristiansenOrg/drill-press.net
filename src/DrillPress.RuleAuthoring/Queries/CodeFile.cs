@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace DrillPress;
 
@@ -28,6 +29,45 @@ public sealed class CodeFile(AnalysisSource source) : ICodeElement
     public bool HasTopLevelStatements =>
         Source.Tree.GetRoot(Source.Project.CancellationToken) is CompilationUnitSyntax unit
         && unit.Members.OfType<GlobalStatementSyntax>().Any();
+
+    /// <summary>The physical lines in the file, as an editor numbers them; a final line break does not start another line, and an empty file has none.</summary>
+    public int Lines
+    {
+        get
+        {
+            var lines = Text.Lines;
+            return lines[^1].Span.IsEmpty ? lines.Count - 1 : lines.Count;
+        }
+    }
+
+    /// <summary>The lines holding code: part of a token or a preprocessor directive. Blank lines, comments, including documentation comments, and disabled text do not count; every line of a multi-line string's text does, while blank lines inside an interpolation are blank code lines.</summary>
+    public int CodeLines
+    {
+        get
+        {
+            var text = Text;
+            var root = Source.Tree.GetRoot(Source.Project.CancellationToken);
+            var counted = new bool[text.Lines.Count];
+            foreach (var token in root.DescendantTokens())
+                Mark(text, token.Span, counted);
+            foreach (var trivia in root.DescendantTrivia())
+                if (trivia.IsDirective)
+                    Mark(text, trivia.Span, counted);
+            return counted.Count(line => line);
+        }
+    }
+
+    private SourceText Text => Source.Tree.GetText(Source.Project.CancellationToken);
+
+    private static void Mark(SourceText text, TextSpan span, bool[] counted)
+    {
+        if (span.IsEmpty)
+            return;
+        var first = text.Lines.GetLineFromPosition(span.Start).LineNumber;
+        var last = text.Lines.GetLineFromPosition(span.End - 1).LineNumber;
+        for (var line = first; line <= last; line++)
+            counted[line] = true;
+    }
 
     /// <summary>The start of the existing file, suitable for missing-counterpart diagnostics.</summary>
     public SourceLocation Location => Source.Locate(new(0, 0));

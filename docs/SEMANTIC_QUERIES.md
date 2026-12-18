@@ -433,7 +433,10 @@ could decline an exception. `new CodeCatch(source, clause)` gives the same view 
 written catch clause, such as one of a try statement's `Catches`.
 
 `CodeFile.RelativePath` is the path below the project directory (null for a linked file
-outside it) and `HasTopLevelStatements` marks the program's entry point. On type
+outside it) and `HasTopLevelStatements` marks the program's entry point. `CodeFile.Lines`
+counts physical lines, without the empty one after a final line break, and `CodeLines`
+counts those holding a token or preprocessor directive, so blank lines, comments and
+disabled text are left out, as in `.Require(file => file.Lines <= 400)`. On type
 definitions, `IsTopLevelProgram` recognizes the `Program` class generated for top-level
 statements, including a partial declaration of it, and `HasOnlyStaticMembers` tells
 whether every declared member is static, a constant or a nested type. `CodeBody.BlankLines`

@@ -7,7 +7,7 @@ cached per analysis; materialize one with `query.In(solution)` in tests.
 
 | Root | Yields | Notes |
 | --- | --- | --- |
-| `Files`, `FilesIncludingGenerated` | `CodeFile` | `Path`, `Name`, `Folder`, `RelativePath` (null outside the project directory), `HasTopLevelStatements`; reports at 1:1 |
+| `Files`, `FilesIncludingGenerated` | `CodeFile` | `Path`, `Name`, `Folder`, `RelativePath` (null outside the project directory), `HasTopLevelStatements`, `Lines` (physical, a final line break adds none), `CodeLines` (token or directive lines: no blank, comment or disabled lines); reports at 1:1 |
 | `Projects` | `AnalysisProject` | one per evaluated context (per target framework) |
 | `Types`, `Interfaces` | `CodeTypeDefinition` | partial types once per context |
 | `TypeDeclarations` | `CodeTypeDeclaration` | every written part; `TopLevel()` |
