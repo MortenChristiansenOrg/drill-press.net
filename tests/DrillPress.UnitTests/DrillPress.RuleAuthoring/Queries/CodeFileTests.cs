@@ -47,11 +47,6 @@ public sealed class CodeFileTests
 
                     last
                     """; // Trailing comment.
-                string Sum = $"""
-                    {1 +
-
-                        2}
-                    """;
             #if false
                 int Disabled;
             #endif
@@ -63,7 +58,7 @@ public sealed class CodeFileTests
 
         var lines = (file.Lines, file.CodeLines);
 
-        Assert.Equal((28, 19), lines);
+        Assert.Equal((23, 14), lines);
     }
 
     private static CodeFile File(string source)

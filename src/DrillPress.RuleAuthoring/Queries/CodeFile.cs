@@ -40,7 +40,7 @@ public sealed class CodeFile(AnalysisSource source) : ICodeElement
         }
     }
 
-    /// <summary>The lines holding code: part of a token or a preprocessor directive. Blank lines, comments, including documentation comments, and disabled text do not count; every line of a multi-line string does.</summary>
+    /// <summary>The lines holding code: part of a token or a preprocessor directive. Blank lines, comments, including documentation comments, and disabled text do not count; every line of a multi-line string's text does, while blank lines inside an interpolation are blank code lines.</summary>
     public int CodeLines
     {
         get
@@ -50,9 +50,6 @@ public sealed class CodeFile(AnalysisSource source) : ICodeElement
             var counted = new bool[text.Lines.Count];
             foreach (var token in root.DescendantTokens())
                 Mark(text, token.Span, counted);
-            // Blank lines inside an interpolation are trivia, but they belong to the string.
-            foreach (var interpolated in Source.Nodes<InterpolatedStringExpressionSyntax>())
-                Mark(text, interpolated.Span, counted);
             foreach (var trivia in root.DescendantTrivia())
                 if (trivia.IsDirective)
                     Mark(text, trivia.Span, counted);
