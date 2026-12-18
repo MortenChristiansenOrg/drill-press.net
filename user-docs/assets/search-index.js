@@ -507,7 +507,7 @@ window.DRILLPRESS_SEARCH = [
   {
     "title": "CodeFile · API field guide",
     "url": "reference.html#api-codefile",
-    "text": "Path; Name; Folder; RelativePath; HasTopLevelStatements; IsDefaultCompileItem; Nodes<T>(); files.Calls(); files.Operations<T>(); files.Declarations(); files.Comments() One document membership. RelativePath is the path below the project directory, null for a linked file outside it. File queries restrict discovery to that scope, and place filters apply before syntax is enumerated."
+    "text": "Path; Name; Folder; RelativePath; HasTopLevelStatements; IsDefaultCompileItem; Lines; CodeLines; Nodes<T>(); files.Calls(); files.Operations<T>(); files.Declarations(); files.Comments() One document membership. RelativePath is the path below the project directory, null for a linked file outside it. Lines counts physical lines, without the empty one after a final line break; CodeLines counts lines holding a token or preprocessor directive, leaving out blank lines, comments and disabled text. File queries restrict discovery to that scope, and place filters apply before syntax is enumerated."
   },
   {
     "title": "CodeNode<T> · API field guide",

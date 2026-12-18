@@ -50,6 +50,9 @@ public sealed class CodeFile(AnalysisSource source) : ICodeElement
             var counted = new bool[text.Lines.Count];
             foreach (var token in root.DescendantTokens())
                 Mark(text, token.Span, counted);
+            // Blank lines inside an interpolation are trivia, but they belong to the string.
+            foreach (var interpolated in Source.Nodes<InterpolatedStringExpressionSyntax>())
+                Mark(text, interpolated.Span, counted);
             foreach (var trivia in root.DescendantTrivia())
                 if (trivia.IsDirective)
                     Mark(text, trivia.Span, counted);
